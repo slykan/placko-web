@@ -23,4 +23,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 openssl-legacy.cnf
+.env
 /public/preuzimanje/*.apk
