@@ -749,7 +749,8 @@
     </div>
 
     <div class="hero-apps">
-        <a class="hero-app" href="/preuzimanje/placko.apk" download="Placko.apk" title="Aplikacija za Android: preuzmi APK (instalacija izvan Google Playa)">
+        {{-- ?v= = vrijeme izmjene APK-a: Cloudflare ga drži u predmemoriji, nova datoteka mora imati novu adresu --}}
+        <a class="hero-app" href="/preuzimanje/placko.apk?v={{ @filemtime(public_path('preuzimanje/placko.apk')) ?: 1 }}" download="Placko.apk" title="Aplikacija za Android: preuzmi APK (instalacija izvan Google Playa)">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 9.5h9.6c.4 0 .7.3.7.7v6.6c0 .6-.5 1.1-1.1 1.1h-.8v2.4a1 1 0 01-2 0v-2.4h-3.2v2.4a1 1 0 01-2 0v-2.4h-.8c-.6 0-1.1-.5-1.1-1.1v-6.6c0-.4.3-.7.7-.7zM4.6 9.6a1 1 0 011 1v4.6a1 1 0 01-2 0v-4.6a1 1 0 011-1zm14.8 0a1 1 0 011 1v4.6a1 1 0 01-2 0v-4.6a1 1 0 011-1zM8.6 4.2l-.9-1.5a.3.3 0 01.5-.3l.9 1.6A6 6 0 0112 3.4c1 0 2 .2 2.9.6l.9-1.6a.3.3 0 01.5.3l-.9 1.5A5 5 0 0117.6 8.7H6.4a5 5 0 012.2-4.5zM10 6.3a.6.6 0 100 1.2.6.6 0 000-1.2zm4 0a.6.6 0 100 1.2.6.6 0 000-1.2z"/></svg>
             <span>
                 <span class="hero-app-mali">Aplikacija za</span>
