@@ -173,6 +173,21 @@
             font-size: 12.5px; font-weight: 700; letter-spacing: .5px;
             padding: 5px 16px; border-radius: 99px; margin-bottom: 28px;
         }
+        .hero-najava {
+            display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+            background: #0f3d3a; color: #fff; text-decoration: none;
+            font-size: 13.5px; font-weight: 600; padding: 7px 8px 7px 16px; border-radius: 99px;
+            margin: 0 auto 14px; box-shadow: 0 6px 20px rgba(15,61,58,.25); transition: transform .15s;
+        }
+        .hero-najava:hover { transform: translateY(-1px); }
+        .hero-najava b { color: #96f070; }
+        .hero-najava .vise { background: rgba(255,255,255,.14); padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
+        .hero-najava-wrap { display: flex; flex-direction: column; align-items: center; }
+        .eracun-lista { list-style: none; margin: 0 0 24px; padding: 0; position: relative; z-index: 1; }
+        .eracun-lista li { color: #e6fffb; font-size: .95rem; line-height: 1.6; padding-left: 26px; position: relative; margin-bottom: 8px; }
+        .eracun-lista li::before { content: '✓'; position: absolute; left: 0; color: #96f070; font-weight: 800; }
+        .eracun-card a.eracun-vise { color: #96f070; font-weight: 700; text-decoration: none; position: relative; z-index: 1; }
+        .eracun-card a.eracun-vise:hover { text-decoration: underline; }
         .hero-eyebrow-dot {
             width: 7px; height: 7px; background: var(--p);
             border-radius: 50%; animation: pulse 2.2s ease-in-out infinite;
@@ -724,9 +739,15 @@
             </div>
         @endforeach
     </div>
-    <div class="hero-eyebrow">
-        <span class="hero-eyebrow-dot"></span>
-        Besplatno za paušalne obrtnike
+    <div class="hero-najava-wrap">
+        <a class="hero-najava" href="{{ route('novosti.show', 'placko-spreman-za-fiskalizaciju-2-0') }}">
+            <span><b>Novo:</b> spreman za Fiskalizaciju 2.0 i eRačun od 01.01.2027.</span>
+            <span class="vise">Saznaj više →</span>
+        </a>
+        <div class="hero-eyebrow">
+            <span class="hero-eyebrow-dot"></span>
+            Besplatno za paušalne obrtnike
+        </div>
     </div>
 
     <img src="/img/placko-icon.svg" class="hero-icon" alt="plačko.app ikona" width="96" height="96">
@@ -770,8 +791,8 @@
 
     <div class="hero-trust">
         <div class="hero-trust-item"><span>✓</span> Bez kreditne kartice</div>
-        <div class="hero-trust-item"><span>✓</span> FINA fiskalizacija</div>
-        <div class="hero-trust-item"><span>✓</span> UBL 2.1 eRačun</div>
+        <div class="hero-trust-item"><span>✓</span> Fiskalizacija 2.0</div>
+        <div class="hero-trust-item"><span>✓</span> eRačun s KPD šiframa</div>
         <div class="hero-trust-item"><span>✓</span> 100% Made in Croatia</div>
     </div>
 </header>
@@ -819,14 +840,14 @@
             <article class="feature-card">
                 <div class="feature-icon-wrap"><x-heroicon-o-lock-closed /></div>
                 <h3>Fiskalizacija</h3>
-                <p>Gotovinska naplata po Zakonu o fiskalizaciji (NN 133/12). FINA certifikat, automatski ZKI i JIR kod, ispis na računu. Podrška za demo i produkcijsko okruženje.</p>
-                <span class="feature-tag">FINA certifikat</span>
+                <p>Računi građanima fiskaliziraju se bez obzira na način plaćanja — gotovina, kartica ili uplata na račun (Zakon o fiskalizaciji, NN 89/2025). FINA certifikat, automatski ZKI i JIR, ispis na računu.</p>
+                <span class="feature-tag">Fiskalizacija 2.0</span>
             </article>
             <article class="feature-card">
                 <div class="feature-icon-wrap"><x-heroicon-o-paper-airplane /></div>
-                <h3>eRačun — UBL 2.1</h3>
-                <p>Generiranje elektroničkih računa u PEPPOL BIS Billing 3.0 formatu (EN 16931). Spreman za B2G slanje prema državnim tijelima. B2B dolazi do Q4 2026.</p>
-                <span class="feature-tag">PEPPOL ready</span>
+                <h3>eRačun za 2027.</h3>
+                <p>eRačun u hrvatskom formatu CIUS-HR (EN 16931) s KPD šifrom na svakoj stavci. Slanje i primanje preko FINA servisa, prijava naplate Poreznoj jednim klikom i praćenje fiskalizacije.</p>
+                <span class="feature-tag">KPD 2025</span>
             </article>
             <article class="feature-card">
                 <div class="feature-icon-wrap"><x-heroicon-o-arrow-path /></div>
@@ -895,40 +916,29 @@
     <div class="section-inner">
         <div class="eracun-card">
             <div>
-                <div class="eracun-badge-pill">⚡ Već dostupno + dolazi</div>
-                <h2>eRačun — spreman za budućnost</h2>
+                <div class="eracun-badge-pill">✅ Spremno za 2027.</div>
+                <h2>eRačun i Fiskalizacija 2.0</h2>
                 <p>
-                    plačko.app već danas generira valjani UBL 2.1 XML u PEPPOL BIS Billing 3.0
-                    formatu. Šalješ račune HEP-u, bolnicama, školama ili ministarstvima?
-                    eRačun je obavezan za B2G — i mi smo već tu.
-                    B2B mandate dolazi do kraja 2026. i bit ćemo spremi i za to.
+                    Od 01.01.2027. i paušalisti tvrtkama i obrtima izdaju eRačune. plačko.app ima sve
+                    što zakon traži od izdavatelja:
                 </p>
-                <div class="eracun-features-list">
-                    <span class="eracun-chip">UBL 2.1</span>
-                    <span class="eracun-chip">PEPPOL BIS 3.0</span>
-                    <span class="eracun-chip">EN 16931</span>
-                    <span class="eracun-chip">B2G već danas</span>
-                    <span class="eracun-chip">FINA platforma</span>
-                </div>
-                <div class="progress-wrap">
-                    <div class="progress-meta">
-                        <span>B2B FINA API integracija u razvoju</span>
-                        <span>Q4 2026</span>
-                    </div>
-                    <div class="progress-track">
-                        <div class="progress-fill"></div>
-                    </div>
-                </div>
+                <ul class="eracun-lista">
+                    <li><strong>KPD 2025 šifra</strong> na svakoj stavci — biraš je na usluzi, na račun se prenosi sama</li>
+                    <li>eRačun u formatu <strong>CIUS-HR</strong> (EN 16931), slanje i primanje preko FINA servisa</li>
+                    <li><strong>Prijava naplate</strong> Poreznoj jednim klikom kad označiš račun plaćenim (rok 20. u mjesecu)</li>
+                    <li>Svakodnevna provjera <strong>fiskalizacije</strong> poslanih eRačuna</li>
+                    <li>Računi građanima s JIR-om i ZKI-jem za svaki način plaćanja</li>
+                </ul>
+                <a class="eracun-vise" href="{{ route('novosti.show', 'eracun-od-2027-kako-ga-izdati-pausalist') }}">Vodič: kako će paušalist izdavati eRačune →</a>
             </div>
             <div class="eracun-date-box">
-                <div class="year">2026</div>
-                <div class="quarter">Q4</div>
-                <div class="label">B2B mandate</div>
+                <div class="year">2027</div>
+                <div class="quarter">od 01.01.2027.</div>
+                <div class="label">eRačun i za paušaliste</div>
             </div>
         </div>
     </div>
 </section>
-
 <!-- ══ PRICING ═════════════════════════════════════════ -->
 <section id="cijene" class="pricing-bg">
     <div class="section-inner">
@@ -1080,18 +1090,18 @@
                     <span class="faq-icon">+</span>
                 </label>
                 <div class="faq-body">
-                    <p>Samo ako naplaćuješ gotovinom ili karticom — tada je fiskalizacija zakonska obveza (NN 133/12) i trebaš FINA fiskalizacijski certifikat (.p12). Za transakcijsko plaćanje (virman) fiskalizacija nije potrebna. Certifikat se uzima u FINA poslovnici, besplatan je ili uz minimalnu naknadu.</p>
+                    <p>Da, ako izdaješ račune građanima: od 01.01.2026. fiskaliziraju se svi računi u krajnjoj potrošnji, bez obzira plaća li kupac gotovinom, karticom ili na transakcijski račun (Zakon o fiskalizaciji, NN 89/2025). Za to trebaš FINA fiskalizacijski certifikat (.p12). Za slanje eRačuna tvrtkama iz plačko.app trebaš i ugovor s FINA-om za eRačun s pripadajućim certifikatom.</p>
                 </div>
             </div>
 
             <div class="faq-item">
                 <input type="checkbox" id="faq3">
                 <label class="faq-label" for="faq3">
-                    Mogu li slati eRačune državnim tijelima (B2G)?
+                    Mogu li slati eRačune tvrtkama i državnim tijelima?
                     <span class="faq-icon">+</span>
                 </label>
                 <div class="faq-body">
-                    <p>Da — plačko.app već danas generira valjani UBL 2.1 XML u PEPPOL BIS Billing 3.0 formatu koji je kompatibilan s FINA eRačun platformom. B2G slanje (bolnice, škole, ministarstva, HEP i sl.) je podržano. Direktna FINA API integracija za automatsko slanje dolazi u Q4 2026.</p>
+                    <p>Da. plačko.app izrađuje eRačun u hrvatskom formatu CIUS-HR (EN 16931) s KPD šifrom na svakoj stavci i šalje ga preko FINA servisa tvrtkama, obrtima i javnim naručiteljima. Kad kupac plati, naplatu jednim klikom prijaviš Poreznoj, a status fiskalizacije plačko.app provjerava sam. XML eRačuna možeš i preuzeti, npr. za predaju kroz drugog posrednika.</p>
                 </div>
             </div>
 
