@@ -21,6 +21,14 @@ class BlogController extends Controller
     {
         return [
             [
+                'slug' => 'placko-spreman-za-fiskalizaciju-2-0',
+                'kategorija' => 'novosti',
+                'title' => 'plačko.app je spreman za Fiskalizaciju 2.0: KPD šifre i prijava naplate eRačuna',
+                'excerpt' => 'KPD 2025 šifra na svakoj stavci, provjera prije slanja eRačuna, prijava naplate Poreznoj jednim klikom i svakodnevna provjera fiskalizacije poslanih eRačuna.',
+                'date' => '2026-12-04',
+                'read' => '3 min čitanja',
+            ],
+            [
                 'slug' => 'kako-izracunati-cijenu-sata-rada',
                 'kategorija' => 'vodic',
                 'title' => 'Kako izračunati cijenu sata rada za obrt: primjer za paušalista',
@@ -96,9 +104,9 @@ class BlogController extends Controller
                 'slug' => 'eracun-od-2027-kako-ga-izdati-pausalist',
                 'kategorija' => 'vodic',
                 'title' => 'eRačun od 1. siječnja 2027.: kako će paušalist izdavati eRačune',
-                'excerpt' => 'Od 2027. račun tvrtki ili obrtu u Hrvatskoj mora biti eRačun, a građanima i stranim kupcima ide običan račun. Tri načina izdavanja (MIKROeRAČUN, posrednik, program), kontrolna lista za prosinac i česta pitanja.',
-                'date' => '2026-11-03',
-                'read' => '6 min čitanja',
+                'excerpt' => 'Od 2027. račun tvrtki ili obrtu u Hrvatskoj mora biti eRačun, a građanima i stranim kupcima ide običan račun. KPD šifra na svakoj stavci, prijava naplate do 20. u mjesecu, tri načina izdavanja, kontrolna lista za prosinac i česta pitanja.',
+                'date' => '2026-12-04',
+                'read' => '8 min čitanja',
             ],
             [
                 'slug' => 'kalendar-obveza-pausalista-kraj-2026',

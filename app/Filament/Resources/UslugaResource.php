@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\UslugaResource\Pages;
 use App\Filament\Resources\UslugaResource\RelationManagers\TransakcijeRelationManager;
 use App\Models\Usluga;
+use App\Support\Kpd;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -37,6 +38,9 @@ class UslugaResource extends Resource
             TextInput::make('naziv')
                 ->label('Naziv usluge')
                 ->required()
+                ->columnSpanFull(),
+
+            static::kpdPolje()
                 ->columnSpanFull(),
 
             TextInput::make('jedinica_mjere')
@@ -72,6 +76,23 @@ class UslugaResource extends Resource
         ])->columns(2);
     }
 
+    /** Odabir KPD 2025 šifre s pretragom po šifri ili nazivu (Fiskalizacija 2.0, obavezno na svakoj stavci eRačuna). */
+    public static function kpdPolje(string $ime = 'kpd'): Select
+    {
+        return Select::make($ime)
+            ->label('KPD šifra')
+            ->searchable()
+            ->getSearchResultsUsing(fn (string $search) => Kpd::pretrazi($search))
+            ->getOptionLabelUsing(fn ($value) => Kpd::oznaka($value))
+            ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                if ($value && ! Kpd::valjana($value)) {
+                    $fail('Nepoznata KPD 2025 šifra.');
+                }
+            })
+            ->placeholder('Upiši riječ iz naziva ili šifru, npr. „programiranje” ili 62.10')
+            ->helperText('Klasifikacija proizvoda KPD 2025 (6 znamenki). Obavezna na svakoj stavci eRačuna od Fiskalizacije 2.0; prenosi se na račun.');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -84,6 +105,13 @@ class UslugaResource extends Resource
                     ->label('Naziv usluge')
                     ->searchable()
                     ->sortable(),
+
+                Tables\Columns\TextColumn::make('kpd')
+                    ->label('KPD')
+                    ->placeholder('nedostaje')
+                    ->tooltip(fn (Usluga $record) => Kpd::naziv($record->kpd))
+                    ->searchable()
+                    ->toggleable(),
 
                 Tables\Columns\TextColumn::make('jedinica_mjere')
                     ->label('Jed. mjere')

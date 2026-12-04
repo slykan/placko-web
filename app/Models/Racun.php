@@ -31,6 +31,15 @@ class Racun extends Model
         'fiskaliziran_at',
         'poslan_eracun_at',
         'eracun_poruka_id',
+        'eracun_fina_id',
+        'eracun_fisk_status',
+        'eracun_fisk_poruka',
+        'eracun_fisk_provjeren_at',
+        'naplata_prijavljena_at',
+        'naplata_iznos',
+        'naplata_datum',
+        'naplata_nacin',
+        'naplata_greska',
         'ukupno_osnovica',
         'ukupno_rabat',
         'ukupno_pdv',
@@ -45,6 +54,10 @@ class Racun extends Model
         'arhiviran_at'     => 'datetime',
         'fiskaliziran_at'  => 'datetime',
         'poslan_eracun_at' => 'datetime',
+        'eracun_fisk_provjeren_at' => 'datetime',
+        'naplata_prijavljena_at' => 'datetime',
+        'naplata_datum' => 'date',
+        'naplata_iznos' => 'decimal:2',
     ];
 
     public static function generiraBroj(int $tvrtkaId): array

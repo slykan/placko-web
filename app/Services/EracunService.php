@@ -136,7 +136,8 @@ class EracunService
     {
         static::provjeriMiddlewarePostavke($postavke);
 
-        $racun->load(['stavke', 'tvrtka', 'klijent']);
+        $racun->load(['stavke.usluga', 'tvrtka', 'klijent']);
+        static::provjeriKpd($racun);
 
         $tvrtka  = $racun->tvrtka;
         $klijent = $racun->klijent;
@@ -175,6 +176,7 @@ class EracunService
 
         return [
             'poruka_id'  => $porukaId,
+            'fina_id'    => static::finaIdIzOdgovora($odgovor),
             'status_kod' => $response->status(),
             'odgovor'    => $odgovor,
         ];
@@ -375,6 +377,189 @@ class EracunService
     // ────────────────────────────────────────────────────────────────────────
     // Parsiranje UBL XML-a ulaznog eRačuna
     // ────────────────────────────────────────────────────────────────────────
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Fiskalizacija 2.0 — KPD, status fiskalizacije, eIzvještavanje o naplati
+    // ────────────────────────────────────────────────────────────────────────
+
+    /** KPD 2025 šifra stavke: vlastita, inače s usluge. */
+    public static function kpdStavke($stavka): ?string
+    {
+        $kpd = trim((string) ($stavka->kpd ?? '')) ?: trim((string) ($stavka->usluga?->kpd ?? ''));
+
+        return $kpd !== '' ? $kpd : null;
+    }
+
+    /** Stavke bez valjane KPD šifre (prazno = sve u redu). */
+    public static function stavkeBezKpd(Racun $racun): array
+    {
+        return $racun->stavke
+            ->filter(fn ($s) => ! \App\Support\Kpd::valjana(static::kpdStavke($s)))
+            ->map(fn ($s) => $s->naziv . (static::kpdStavke($s) ? ' (neispravna šifra ' . static::kpdStavke($s) . ')' : ''))
+            ->values()
+            ->all();
+    }
+
+    /** @throws \RuntimeException ako neka stavka nema KPD šifru */
+    public static function provjeriKpd(Racun $racun): void
+    {
+        $bez = static::stavkeBezKpd($racun);
+        if ($bez) {
+            throw new \RuntimeException(
+                'Svaka stavka eRačuna mora imati KPD 2025 šifru (Fiskalizacija 2.0). Nedostaje na: ' . implode(', ', $bez)
+                . '. Dodaj šifru na stavci računa ili na usluzi (Usluge → KPD šifra).'
+            );
+        }
+    }
+
+    /** FINA ID dokumenta iz odgovora middlewarea (ključ ovisi o servisu, pa se traži rekurzivno). */
+    public static function finaIdIzOdgovora(mixed $odgovor): ?int
+    {
+        if (! is_array($odgovor)) {
+            return null;
+        }
+        foreach (['idDokumenta', 'invoiceId', 'InvoiceID', 'invoiceID', 'documentId', 'DocumentID'] as $kljuc) {
+            if (isset($odgovor[$kljuc]) && is_numeric($odgovor[$kljuc])) {
+                return (int) $odgovor[$kljuc];
+            }
+        }
+        foreach ($odgovor as $v) {
+            if (is_array($v) && ($id = static::finaIdIzOdgovora($v))) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    private static function middlewarePost(TvrtkaPostavke $postavke, string $putanja, array $tijelo, string $opis): array
+    {
+        if ($postavke->eracun_jks_uuid) {
+            $tijelo['jksUuid'] = $postavke->eracun_jks_uuid;
+        }
+        $response = Http::withHeaders(['Content-Type' => 'application/json'])
+            ->timeout(60)
+            ->post(rtrim($postavke->eracun_middleware_url, '/') . '/' . $putanja, $tijelo);
+
+        if ($response->failed()) {
+            throw new \RuntimeException($opis . ': middleware vratio ' . $response->status() . ': ' . Str::limit($response->body(), 500));
+        }
+
+        return $response->json() ?? ['odgovor' => Str::limit($response->body(), 2000)];
+    }
+
+    /**
+     * Dohvati status fiskalizacije poslanog eRačuna (getB2BOutgoingInvoiceFiskStatus) i spremi ga na račun.
+     *
+     * @return array{status: string|null, odgovor: array}
+     * @throws \RuntimeException
+     */
+    public static function provjeriFiskalizaciju(Racun $racun, TvrtkaPostavke $postavke): array
+    {
+        static::provjeriMiddlewarePostavke($postavke);
+
+        if (! $racun->poslan_eracun_at) {
+            throw new \RuntimeException('Račun nije poslan kao eRačun.');
+        }
+
+        // FINA ID: s odgovora pri slanju, inače iz statusa poslanog dokumenta
+        if (! $racun->eracun_fina_id) {
+            $id = static::finaIdIzOdgovora(static::provjeriStatusPoslanog($racun, $postavke));
+            if (! $id) {
+                throw new \RuntimeException('FINA još nije vratila ID dokumenta za račun ' . $racun->broj . '. Pokušaj kasnije.');
+            }
+            $racun->update(['eracun_fina_id' => $id]);
+        }
+
+        $odgovor = static::middlewarePost($postavke, 'getB2BOutgoingInvoiceFiskStatus', [
+            'okolina'      => $postavke->eracun_demo ? 'prez' : 'prod',
+            'idPoruke'     => (string) Str::uuid(),
+            'idDobavljaca' => '9934:' . $racun->tvrtka->oib,
+            'idDokumenta'  => (int) $racun->eracun_fina_id,
+        ], 'Provjera fiskalizacije');
+
+        $status = static::fiskStatusIzOdgovora($odgovor);
+        $racun->update([
+            'eracun_fisk_status'       => $status,
+            'eracun_fisk_poruka'       => Str::limit(json_encode($odgovor, JSON_UNESCAPED_UNICODE), 4000),
+            'eracun_fisk_provjeren_at' => now(),
+        ]);
+
+        return ['status' => $status, 'odgovor' => $odgovor];
+    }
+
+    /** Status fiskalizacije iz odgovora: prvi tekst pod ključem koji sadrži "fisk" i "status", inače "status". */
+    public static function fiskStatusIzOdgovora(array $odgovor): ?string
+    {
+        $nadjeno = null;
+        array_walk_recursive($odgovor, function ($v, $k) use (&$nadjeno) {
+            if ($nadjeno === null && is_scalar($v) && $v !== '' && preg_match('/fisk.*status|status.*fisk/i', (string) $k)) {
+                $nadjeno = (string) $v;
+            }
+        });
+        if ($nadjeno === null) {
+            array_walk_recursive($odgovor, function ($v, $k) use (&$nadjeno) {
+                if ($nadjeno === null && is_scalar($v) && $v !== '' && preg_match('/status/i', (string) $k)) {
+                    $nadjeno = (string) $v;
+                }
+            });
+        }
+
+        return $nadjeno !== null ? Str::limit($nadjeno, 40, '') : null;
+    }
+
+    /**
+     * eIzvještavanje o naplati eRačuna (PAYMENT_RECEIVED) — izdavatelj prijavljuje naplatu
+     * najkasnije do 20. u mjesecu za prethodni mjesec.
+     *
+     * @param  string  $nacin  T = transakcijski račun, O = obračunsko plaćanje (kompenzacija), Z = ostalo
+     * @throws \RuntimeException
+     */
+    public static function prijaviNaplatu(Racun $racun, TvrtkaPostavke $postavke, float $iznos, \DateTimeInterface $datum, string $nacin = 'T'): array
+    {
+        static::provjeriMiddlewarePostavke($postavke);
+
+        if (! $racun->poslan_eracun_at) {
+            throw new \RuntimeException('Naplata se prijavljuje samo za račune poslane kao eRačun.');
+        }
+        if (! in_array($nacin, ['T', 'O', 'Z'], true)) {
+            throw new \RuntimeException('Nepoznat način plaćanja: ' . $nacin);
+        }
+
+        $tijelo = [
+            'okolina'         => $postavke->eracun_demo ? 'prez' : 'prod',
+            'idPoruke'        => (string) Str::uuid(),
+            'idDobavljaca'    => '9934:' . $racun->tvrtka->oib,
+            'statusDokumenta' => 'PAYMENT_RECEIVED',
+            'placeniIznos'    => number_format($iznos, 2, '.', ''),
+            'nacinPlacanja'   => $nacin,
+            'datumPlacanja'   => $datum->format('Y-m-d'),
+        ];
+        // dokument se identificira FINA ID-om ILI brojem računa + godinom (ne oboje)
+        if ($racun->eracun_fina_id) {
+            $tijelo['idDokumenta'] = (int) $racun->eracun_fina_id;
+        } else {
+            $tijelo['idDokumentaDobavljaca'] = $racun->broj;
+            $tijelo['godina'] = (string) $racun->datum_izdavanja->year;
+        }
+
+        try {
+            $odgovor = static::middlewarePost($postavke, 'changeOutgoingInvoiceStatusB2BRestCall', $tijelo, 'Prijava naplate');
+        } catch (\Throwable $e) {
+            $racun->update(['naplata_greska' => Str::limit($e->getMessage(), 2000)]);
+            throw $e;
+        }
+
+        $racun->update([
+            'naplata_prijavljena_at' => now(),
+            'naplata_iznos'          => $iznos,
+            'naplata_datum'          => $datum->format('Y-m-d'),
+            'naplata_nacin'          => $nacin,
+            'naplata_greska'         => null,
+        ]);
+
+        return $odgovor;
+    }
 
     public static function parsirajUlazniXml(string $xml): array
     {
@@ -675,10 +860,9 @@ class EracunService
                 'netoIznosStavke'            => $neto,
                 'kategorijaPdvStavke'        => $katPdv,
                 'stopaPdvStavke'             => number_format($pdvStopa, 2, '.', ''),
-                'klasifikacijeArtikla'       => $tvrtka->nkd ? [[
+                'klasifikacijeArtikla'       => static::kpdStavke($stavka) ? [[
                     'idShemeKlasifikacijeArtikla'        => 'CG',
-                    'idKlasifikacijeArtikla'             => $tvrtka->nkd,
-                    'verzijaIdShemeKlasifikacijeArtikla' => '2.1.1',
+                    'idKlasifikacijeArtikla'             => static::kpdStavke($stavka),
                 ]] : null,
                 'popustiStavke'              => null,
                 'troskoviStavke'             => null,
@@ -1178,9 +1362,10 @@ class EracunService
             }
             $item->appendChild($dom->createElementNS($cbcNs, 'cbc:Name', $stavka->naziv));
 
-            if ($tvrtka->nkd) {
+            // KPD 2025 (listID CG) — obavezno na svakoj stavci (Fiskalizacija 2.0)
+            if ($kpd = static::kpdStavke($stavka)) {
                 $commClass = $dom->createElementNS($cacNs, 'cac:CommodityClassification');
-                $classCode = $dom->createElementNS($cbcNs, 'cbc:ItemClassificationCode', $tvrtka->nkd);
+                $classCode = $dom->createElementNS($cbcNs, 'cbc:ItemClassificationCode', $kpd);
                 $classCode->setAttribute('listID', 'CG');
                 $commClass->appendChild($classCode);
                 $item->appendChild($commClass);

@@ -152,19 +152,26 @@ class RacunResource extends Resource
                                     $set('cijena', $usluga->cijena);
                                     $set('pdv_stopa', $usluga->pdv_stopa);
                                     $set('jedinica_mjere', $usluga->jedinica_mjere);
+                                    $set('kpd', $usluga->kpd);
                                 }
                                 static::izracunajStavkuIUkupno($get, $set);
                             })
-                            ->columnSpan(['lg' => 4]),
+                            ->columnSpan(['lg' => 3]),
 
                         TextInput::make('naziv')
                             ->label('Naziv')
                             ->required(fn (Get $get): bool => static::stavkaImaSadrzaj($get))
-                            ->columnSpan(['lg' => 4]),
+                            ->columnSpan(['lg' => 3]),
 
                         TextInput::make('opis')
                             ->label('Opis')
-                            ->columnSpan(['lg' => 4]),
+                            ->columnSpan(['lg' => 3]),
+
+                        UslugaResource::kpdPolje()
+                            ->helperText(null)
+                            ->placeholder('Šifra ili naziv')
+                            ->hint('za eRačun')
+                            ->columnSpan(['lg' => 3]),
 
                         // Red 2: JM, Količina, Cijena, Rabat, PDV, Ukupno
                         TextInput::make('jedinica_mjere')
@@ -500,6 +507,8 @@ class RacunResource extends Resource
                     ->falseColor('gray')
                     ->tooltip(fn ($record) => $record->poslan_eracun_at
                         ? 'eRačun poslan: ' . $record->poslan_eracun_at->format('d.m.Y. H:i') . ($record->eracun_poruka_id ? "\nID: " . $record->eracun_poruka_id : '')
+                            . ($record->eracun_fisk_status ? "\nFiskalizacija: " . $record->eracun_fisk_status . ' (' . $record->eracun_fisk_provjeren_at?->format('d.m.Y. H:i') . ')' : "\nFiskalizacija: nije provjerena")
+                            . ($record->naplata_prijavljena_at ? "\nNaplata prijavljena: " . $record->naplata_prijavljena_at->format('d.m.Y.') : ($record->placen_at ? "\nNaplata NIJE prijavljena" : ''))
                         : 'eRačun nije poslan')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -515,6 +524,10 @@ class RacunResource extends Resource
                 Filter::make('placeni')
                     ->label('Plaćeni')
                     ->query(fn (Builder $q) => $q->whereNotNull('placen_at')),
+
+                Filter::make('naplata_neprijavljena')
+                    ->label('eRačun: naplata nije prijavljena')
+                    ->query(fn (Builder $q) => $q->whereNotNull('poslan_eracun_at')->whereNotNull('placen_at')->whereNull('naplata_prijavljena_at')),
 
                 Filter::make('neplaceni')
                     ->label('Neplaćeni')
@@ -735,6 +748,7 @@ class RacunResource extends Resource
                             $r->update([
                                 'poslan_eracun_at'  => now(),
                                 'eracun_poruka_id'  => $rezultat['poruka_id'],
+                                'eracun_fina_id'    => $rezultat['fina_id'] ?? null,
                             ]);
 
                             Notification::make()
@@ -791,7 +805,28 @@ class RacunResource extends Resource
                     ->tooltip('Označi kao plaćeno')
                     ->visible(fn (Racun $r) => $r->placen_at === null)
                     ->requiresConfirmation()
-                    ->action(fn (Racun $r) => $r->update(['placen_at' => now()])),
+                    ->modalHeading('Označi kao plaćeno')
+                    ->modalDescription(fn (Racun $r) => static::trebaPrijavitiNaplatu($r)
+                        ? 'Račun je poslan kao eRačun, pa se naplata prijavljuje Poreznoj upravi (eIzvještavanje, rok do 20. u idućem mjesecu).'
+                        : null)
+                    ->form(fn (Racun $r) => static::trebaPrijavitiNaplatu($r) ? static::naplataPolja($r) : [])
+                    ->action(function (Racun $r, array $data) {
+                        $r->update(['placen_at' => now()]);
+                        if (static::trebaPrijavitiNaplatu($r)) {
+                            static::prijaviNaplatu($r, $data);
+                        }
+                    }),
+
+                Tables\Actions\Action::make('prijavi_naplatu')
+                    ->icon('heroicon-o-banknotes')
+                    ->color('warning')
+                    ->iconButton()
+                    ->tooltip('Naplata eRačuna nije prijavljena Poreznoj — prijavi')
+                    ->visible(fn (Racun $r) => $r->placen_at !== null && static::trebaPrijavitiNaplatu($r))
+                    ->modalHeading('Prijava naplate eRačuna')
+                    ->modalDescription('eIzvještavanje o naplati: rok je 20. u mjesecu za naplate iz prethodnog mjeseca.')
+                    ->form(fn (Racun $r) => static::naplataPolja($r))
+                    ->action(fn (Racun $r, array $data) => static::prijaviNaplatu($r, $data)),
 
                 Tables\Actions\Action::make('neplaceno')
                     ->icon('heroicon-o-x-circle')
@@ -802,6 +837,20 @@ class RacunResource extends Resource
                     ->action(fn (Racun $r) => $r->update(['placen_at' => null])),
 
                 Tables\Actions\ActionGroup::make([
+                    Tables\Actions\Action::make('fisk_status_eracuna')
+                        ->label('Provjeri fiskalizaciju eRačuna')
+                        ->icon('heroicon-o-shield-check')
+                        ->visible(fn (Racun $r) => $r->poslan_eracun_at !== null)
+                        ->action(function (Racun $r) {
+                            try {
+                                $rez = EracunService::provjeriFiskalizaciju($r, TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first());
+                                Notification::make()->title('Status fiskalizacije: ' . ($rez['status'] ?? 'nepoznat'))
+                                    ->body(\Illuminate\Support\Str::limit(json_encode($rez['odgovor'], JSON_UNESCAPED_UNICODE), 400))
+                                    ->info()->persistent()->send();
+                            } catch (\Throwable $e) {
+                                Notification::make()->title('Provjera fiskalizacije nije uspjela')->body($e->getMessage())->danger()->send();
+                            }
+                        }),
                     Tables\Actions\EditAction::make()
                         ->label('Uredi')
                         ->disabled(fn (Racun $r) => $r->fiskaliziran_at !== null)
@@ -814,6 +863,47 @@ class RacunResource extends Resource
                     Tables\Actions\DeleteBulkAction::make()->label('Obriši označene'),
                 ]),
             ]);
+    }
+
+    /** Naplatu treba prijaviti ako je račun poslan kao eRačun, eRačun servis je aktivan i naplata još nije prijavljena. */
+    public static function trebaPrijavitiNaplatu(Racun $r): bool
+    {
+        if (! $r->poslan_eracun_at || $r->naplata_prijavljena_at) {
+            return false;
+        }
+
+        return (bool) TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->value('eracun_aktivan');
+    }
+
+    protected static function naplataPolja(Racun $r): array
+    {
+        return [
+            DatePicker::make('datum')->label('Datum plaćanja')->default(now())->required()->native(false)->displayFormat('d.m.Y.')->maxDate(now()),
+            TextInput::make('iznos')->label('Plaćeni iznos')->numeric()->prefix('€')->default((float) $r->ukupno)->required()->minValue(0.01),
+            Select::make('nacin')->label('Način plaćanja')->options([
+                'T' => 'Transakcijski račun (uplata na IBAN)',
+                'O' => 'Obračunsko plaćanje (kompenzacija, cesija)',
+                'Z' => 'Ostalo',
+            ])->default('T')->required()->native(false),
+        ];
+    }
+
+    protected static function prijaviNaplatu(Racun $r, array $data): void
+    {
+        try {
+            EracunService::prijaviNaplatu(
+                $r,
+                TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first(),
+                (float) $data['iznos'],
+                \Illuminate\Support\Carbon::parse($data['datum']),
+                $data['nacin'] ?? 'T'
+            );
+            Notification::make()->title('Naplata prijavljena Poreznoj upravi')->success()->send();
+        } catch (\Throwable $e) {
+            Notification::make()->title('Račun je označen kao plaćen, ali prijava naplate nije uspjela')
+                ->body($e->getMessage() . ' Pokušaj ponovo gumbom s novčanicama u retku računa.')
+                ->danger()->persistent()->send();
+        }
     }
 
     protected static function generirajPdf(Racun $r): string

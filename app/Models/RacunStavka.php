@@ -14,6 +14,7 @@ class RacunStavka extends Model
         'usluga_id',
         'naziv',
         'opis',
+        'kpd',
         'jedinica_mjere',
         'kolicina',
         'cijena',
@@ -30,6 +31,16 @@ class RacunStavka extends Model
         'pdv_stopa'  => 'decimal:2',
         'ukupno'     => 'decimal:2',
     ];
+
+    /** KPD šifra s usluge ako stavka nema svoju (računi iz ponuda, pretplata, radnih naloga). */
+    protected static function booted(): void
+    {
+        static::saving(function (RacunStavka $s) {
+            if (! $s->kpd && $s->usluga_id) {
+                $s->kpd = Usluga::whereKey($s->usluga_id)->value('kpd');
+            }
+        });
+    }
 
     public function racun(): BelongsTo
     {

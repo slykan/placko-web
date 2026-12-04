@@ -87,6 +87,7 @@ class EditRacun extends EditRecord
                 'usluga_id'      => $stavka['usluga_id'] ?? null,
                 'naziv'          => $stavka['naziv'] ?? '',
                 'opis'           => $stavka['opis'] ?? null,
+                'kpd'            => $stavka['kpd'] ?? null,
                 'jedinica_mjere' => $stavka['jedinica_mjere'] ?? 'kom',
                 'kolicina'       => $stavka['kolicina'] ?? 1,
                 'cijena'         => $stavka['cijena'] ?? 0,

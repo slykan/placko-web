@@ -21,3 +21,6 @@ Artisan::command('push:novosti', function () {
 })->purpose('Push obavijest o novoj objavi iz zvona (kategorija novosti), svakoj jednom');
 
 Schedule::command('push:novosti')->hourlyAt(5)->between('8:00', '20:00');
+
+// Fiskalizacija 2.0: status fiskalizacije poslanih eRačuna
+Schedule::command('eracun:fisk-status')->dailyAt('06:30');

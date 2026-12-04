@@ -13,6 +13,7 @@ class Usluga extends Model
     protected $fillable = [
         'tvrtka_id',
         'naziv',
+        'kpd',
         'jedinica_mjere',
         'prati_zalihu',
         'minimalna_zaliha',
