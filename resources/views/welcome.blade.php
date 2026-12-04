@@ -180,6 +180,7 @@
             margin: 0 auto 14px; box-shadow: 0 6px 20px rgba(15,61,58,.25); transition: transform .15s;
         }
         .hero-najava:hover { transform: translateY(-1px); }
+        @media (max-width: 600px) { .hero-najava { border-radius: 16px; padding: 10px 14px; font-size: 13px; } }
         .hero-najava b { color: #96f070; }
         .hero-najava .vise { background: rgba(255,255,255,.14); padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
         .hero-najava-wrap { display: flex; flex-direction: column; align-items: center; }
