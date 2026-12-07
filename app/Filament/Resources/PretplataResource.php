@@ -238,6 +238,7 @@ class PretplataResource extends Resource
                         'danger'  => 'istekla',
                     ])
                     ->formatStateUsing(fn ($state) => ucfirst($state))
+                    ->sortable()
                     ->toggleable(),
             ])
             ->defaultSort('datum_isteka')
