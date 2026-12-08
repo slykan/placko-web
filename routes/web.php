@@ -128,3 +128,7 @@ Route::middleware(['auth', 'throttle:30,1'])->prefix('push')->name('push.')->gro
     Route::post('/mobile/device', [\App\Http\Controllers\PushController::class, 'mobilni'])->name('mobilni');
     Route::post('/proba', [\App\Http\Controllers\PushController::class, 'proba'])->middleware('throttle:5,1')->name('proba');
 });
+
+// Puls (puls.on-click.hr): ID posjetitelja uz prijavljenog korisnika + potpisani upit Pulsa tko je to
+Route::get('/s/veza', [\App\Http\Controllers\PulsVezaController::class, 'veza'])->middleware('throttle:120,1');
+Route::get('/s/podaci', [\App\Http\Controllers\PulsVezaController::class, 'podaci'])->middleware('throttle:300,1');

@@ -53,6 +53,10 @@ return [
         'credentials' => $firebaseCredentials,
     ],
 
+    'puls' => [
+        'veza_tajna' => env('PULS_VEZA_TAJNA'),
+    ],
+
     'turnstile' => [
         'key'    => env('CF_TURNSTILE_SITE_KEY'),
         'secret' => env('CF_TURNSTILE_SECRET_KEY'),
