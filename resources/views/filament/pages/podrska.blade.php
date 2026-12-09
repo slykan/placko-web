@@ -9,6 +9,8 @@
     $link = 'color:#2563eb; font-weight:600; text-decoration:underline;';
     $kod = 'background:#e5e7eb; padding:0.1rem 0.3rem; border-radius:0.25rem;';
     $ugovor = ['https://rdc.fina.hr/obrasci/UgovorAplikacijskieIDAS.pdf', 'https://rdc.fina.hr/obrasci/UgovorAplikacijskieIDAS_OSPD.pdf'];
+    // popunjeni primjeri s izmišljenim podacima (public/primjeri/fina)
+    $primjer = fn (string $datoteka) => '<a href="'.asset('primjeri/fina/'.$datoteka).'" target="_blank" rel="noopener" style="display:inline-block;margin-left:0.35rem;padding:0.05rem 0.5rem;border-radius:999px;background:#fef3c7;color:#92400e;font-size:0.78rem;font-weight:700;text-decoration:none;white-space:nowrap;">👁 primjer popunjavanja</a>';
 @endphp
 
     {{-- FISKALIZACIJA --}}
@@ -27,9 +29,10 @@
 
         <div style="{{ $sivo }}">
             <p style="font-weight:600; margin-bottom:0.5rem;">1. Skinite i ispunite obrasce</p>
+            <p style="color:#6b7280; font-size:0.85rem; margin:-0.2rem 0 0.5rem;">Uz svaki obrazac je <strong>primjer popunjavanja</strong> s izmišljenim podacima: upišite iste stvari, ali svoje.</p>
             <ul style="color:#374151; line-height:1.9; margin:0; padding-left:1.25rem;">
-                <li><a href="https://rdc.fina.hr/obrasci/ZahtjevCertFiskal.pdf" target="_blank" rel="noopener" style="{{ $link }}">Zahtjev za izdavanje certifikata za fiskalizaciju</a> (1 primjerak)</li>
-                <li><a href="{{ $ugovor[0] }}" target="_blank" rel="noopener" style="{{ $link }}">Ugovor o obavljanju usluga certificiranja za poslovne subjekte – aplikacijski certifikati</a>
+                <li><a href="https://rdc.fina.hr/obrasci/ZahtjevCertFiskal.pdf" target="_blank" rel="noopener" style="{{ $link }}">Zahtjev za izdavanje certifikata za fiskalizaciju</a> (1 primjerak) {!! $primjer('primjer-zahtjev-certifikat-fiskalizacija.pdf') !!}</li>
+                <li><a href="{{ $ugovor[0] }}" target="_blank" rel="noopener" style="{{ $link }}">Ugovor o obavljanju usluga certificiranja za poslovne subjekte – aplikacijski certifikati</a> {!! $primjer('primjer-ugovor-aplikacijski-certifikati.pdf') !!}
                     (2 primjerka za poslovnicu; za online predaju <a href="{{ $ugovor[1] }}" target="_blank" rel="noopener" style="{{ $link }}">OSPD verzija</a>, 1 primjerak)</li>
                 <li>Preslika osobne iskaznice (obje strane) ili putovnice osobe koja će biti <strong>skrbnik certifikata</strong> (kod obrta obično vlasnik)</li>
                 <li>Dokaz o uplati naknade (vidi dolje)</li>
@@ -120,10 +123,11 @@
 
         <div style="{{ $sivo }}">
             <p style="font-weight:600; margin-bottom:0.5rem;">1. Skinite i ispunite obrasce</p>
+            <p style="color:#6b7280; font-size:0.85rem; margin:-0.2rem 0 0.5rem;">Uz svaki obrazac je <strong>primjer popunjavanja</strong> s izmišljenim podacima: upišite iste stvari, ali svoje.</p>
             <ul style="color:#374151; line-height:1.9; margin:0; padding-left:1.25rem;">
-                <li><a href="https://rdc.fina.hr/obrasci/ZahtjevAplikacijskieIDASeRacun.pdf" target="_blank" rel="noopener" style="{{ $link }}">Zahtjev za izdavanje aplikacijskog certifikata za Fina e-Račun i e-Račun za državu</a> (1 primjerak)
+                <li><a href="https://rdc.fina.hr/obrasci/ZahtjevAplikacijskieIDASeRacun.pdf" target="_blank" rel="noopener" style="{{ $link }}">Zahtjev za izdavanje aplikacijskog certifikata za Fina e-Račun i e-Račun za državu</a> (1 primjerak) {!! $primjer('primjer-zahtjev-certifikat-eracun.pdf') !!}
                     <br><span style="color:#6b7280; font-size:0.85rem;">Označite <strong>preuzimanje u obliku p12 datoteke</strong>. Naziv aplikacije upišite npr. <code style="{{ $kod }}">Placko</code>.</span></li>
-                <li><a href="https://www.fina.hr/ngsite/content/download/9166/164444/1" target="_blank" rel="noopener" style="{{ $link }}">Pristupnica za internetski servis Fina e-Račun za poslovne subjekte</a> (1 primjerak)
+                <li><a href="https://www.fina.hr/ngsite/content/download/9166/164444/1" target="_blank" rel="noopener" style="{{ $link }}">Pristupnica za internetski servis Fina e-Račun za poslovne subjekte</a> (1 primjerak) {!! $primjer('primjer-pristupnica-fina-eracun.pdf') !!}
                     <br><span style="color:#6b7280; font-size:0.85rem;">Točka 4: označite <strong>Web servis</strong>, upišite isti naziv aplikacije kao u zahtjevu i e-mail tvrtke. <em>Naziv poslužitelja (FQDN)</em> ostavite prazno.
                     Točka 5, prava: <strong>Potpis i slanje</strong>, <strong>Pregled i prihvat</strong>, <strong>Slanje obavijesti o plaćanju</strong>. PEPPOL (inozemni računi) ne treba i dodatno se plaća.</span></li>
                 <li><a href="{{ $ugovor[0] }}" target="_blank" rel="noopener" style="{{ $link }}">Ugovor o aplikacijskim certifikatima</a>: isti kao za fiskalizaciju. Ako ga predajete u istom dolasku, u poslovnici pitajte treba li dodatni primjerak.</li>
