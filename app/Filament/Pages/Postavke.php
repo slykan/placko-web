@@ -532,7 +532,7 @@ class Postavke extends Page implements HasForms
                             ->directory('eracun/' . $tvrtkaId)
                             ->acceptedFileTypes(['application/x-pkcs12', 'application/octet-stream'])
                             ->maxSize(2048)
-                            ->helperText('Spremi certifikat ovdje, a zatim ga konfiguriraj u middleware keystoreu')
+                            ->helperText('Isti FINA certifikat kao za fiskalizaciju. Dodaj ga 24 sata nakon preuzimanja s FINA-e.')
                             ->columnSpan(['lg' => 2]),
 
                         TextInput::make('eracun_cert_lozinka')
