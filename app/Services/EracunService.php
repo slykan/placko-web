@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Racun;
 use App\Models\TvrtkaPostavke;
 use App\Models\UlazniEracun;
+use App\Support\JksKeystore;
 use Einvoicing\AllowanceOrCharge;
 use Einvoicing\Identifier;
 use Einvoicing\Invoice;
@@ -612,21 +613,7 @@ class EracunService
             throw new \RuntimeException('Certifikat nije pronađen na serveru.');
         }
 
-        $legacyCnf = base_path('openssl-legacy.cnf');
-        $env       = file_exists($legacyCnf) ? 'OPENSSL_CONF=' . escapeshellarg($legacyCnf) . ' ' : '';
-        $p12       = escapeshellarg($putanja);
-        $pass      = escapeshellarg($lozinka);
-
-        $tmpCert = tempnam(sys_get_temp_dir(), 'eracun_test_') . '.pem';
-        exec("{$env}openssl pkcs12 -in {$p12} -clcerts -nokeys -out " . escapeshellarg($tmpCert) . " -passin pass:{$pass} -legacy 2>&1", $out, $rc);
-
-        if ($rc !== 0 || ! file_exists($tmpCert) || filesize($tmpCert) === 0) {
-            @unlink($tmpCert);
-            throw new \RuntimeException('Lozinka je pogrešna ili je certifikat oštećen.');
-        }
-
-        $certPem  = file_get_contents($tmpCert);
-        @unlink($tmpCert);
+        $certPem  = static::procitajP12($putanja, $lozinka)['cert'];
         $certInfo = openssl_x509_parse($certPem);
 
         return [
@@ -636,6 +623,20 @@ class EracunService
                 ? date('d.m.Y.', $certInfo['validTo_time_t'])
                 : 'N/A',
         ];
+    }
+
+    /**
+     * @return array{cert: string, pkey: string}
+     * @throws \RuntimeException
+     */
+    private static function procitajP12(string $putanja, string $lozinka): array
+    {
+        $p12 = [];
+        if (! openssl_pkcs12_read((string) file_get_contents($putanja), $p12, $lozinka) || empty($p12['cert']) || empty($p12['pkey'])) {
+            throw new \RuntimeException('Lozinka je pogrešna ili je certifikat oštećen.');
+        }
+
+        return $p12;
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -654,15 +655,6 @@ class EracunService
         bool $demo = true,
         ?string $stariUuid = null
     ): string {
-        $keytool = env(
-            'ERACUN_KEYTOOL_PATH',
-            '/home/placko/eRacunMiddleware-2-2-3/jre/openlogic-openjdk-jre-17.0.16+8-linux-x64/bin/keytool'
-        );
-
-        if (! file_exists($keytool)) {
-            throw new \RuntimeException('keytool nije pronađen: ' . $keytool);
-        }
-
         $p12Abs = \Illuminate\Support\Facades\Storage::disk('local')->path($p12RelativePath);
         if (! file_exists($p12Abs)) {
             throw new \RuntimeException('Certifikat nije pronađen na serveru.');
@@ -671,96 +663,29 @@ class EracunService
         $jksPath = dirname($p12Abs) . '/' . pathinfo($p12Abs, PATHINFO_FILENAME) . '.jks';
         $alias   = 'eracun';
 
-        // 1. Kreiraj novi .p12 s čistim aliasom "eracun" putem openssl
-        //    (original .p12 može imati UTF-8 alias koji JKS ne podnosi)
-        $tmpKeyPem  = $p12Abs . '.key.pem';
-        $tmpCertPem = $p12Abs . '.cert.pem';
-        $tmpP12     = $p12Abs . '.clean.p12';
+        // 1. Ključ i certifikat iz .p12, pa JKS s aliasom "eracun". CXF isti JKS koristi i
+        //    kao truststore: Sectigo za FINA demo okolinu, Fina Root CA za produkciju.
+        $p12 = static::procitajP12($p12Abs, $lozinka);
 
-        $openssl  = env('OPENSSL_PATH', '/usr/bin/openssl');
-        $legacy   = file_exists(base_path('openssl-legacy.cnf'))
-            ? 'OPENSSL_CONF=' . escapeshellarg(base_path('openssl-legacy.cnf')) . ' '
-            : '';
-
-        // Spremi lozinku u file da izbjegnemo shell escaping probleme
-        $passFile = dirname($p12Abs) . '/.pass_' . uniqid();
-        file_put_contents($passFile, $lozinka);
-
-        exec($legacy . escapeshellarg($openssl) . ' pkcs12 -in ' . escapeshellarg($p12Abs)
-            . ' -nocerts -nodes -passin file:' . escapeshellarg($passFile)
-            . ' -out ' . escapeshellarg($tmpKeyPem) . ' -legacy 2>&1', $o1, $rc1);
-
-        exec($legacy . escapeshellarg($openssl) . ' pkcs12 -in ' . escapeshellarg($p12Abs)
-            . ' -clcerts -nokeys -passin file:' . escapeshellarg($passFile)
-            . ' -out ' . escapeshellarg($tmpCertPem) . ' -legacy 2>&1', $o2, $rc2);
-
-        @unlink($passFile);
-
-        if ($rc1 !== 0 || $rc2 !== 0 || ! file_exists($tmpKeyPem) || filesize($tmpKeyPem) === 0
-            || ! file_exists($tmpCertPem) || filesize($tmpCertPem) === 0) {
-            $err = implode(' | ', array_filter(array_merge($o1, $o2)));
-            @unlink($tmpKeyPem); @unlink($tmpCertPem);
-            throw new \RuntimeException('Greška pri ekstrakciji certifikata iz .p12: ' . $err);
+        if (! openssl_pkey_export($p12['pkey'], $kljucPem)) {
+            throw new \RuntimeException('Privatni ključ iz .p12 nije moguće pročitati.');
         }
 
-        $passOutFile = dirname($p12Abs) . '/.passout_' . uniqid();
-        file_put_contents($passOutFile, $lozinka);
+        $jks = JksKeystore::izradi($alias, $kljucPem, [$p12['cert']], [
+            'sectigo-intermediate' => file_get_contents(resource_path('certs/sectigo_ov_r36.pem')),
+            'fina-root-ca'         => file_get_contents(resource_path('certs/fina_root_ca.pem')),
+        ], $lozinka);
 
-        exec($legacy . escapeshellarg($openssl) . ' pkcs12 -export'
-            . ' -in ' . escapeshellarg($tmpCertPem)
-            . ' -inkey ' . escapeshellarg($tmpKeyPem)
-            . ' -name ' . escapeshellarg($alias)
-            . ' -passout file:' . escapeshellarg($passOutFile)
-            . ' -out ' . escapeshellarg($tmpP12) . ' 2>&1', $o3, $rc3);
-
-        @unlink($passOutFile);
-
-        @unlink($tmpKeyPem); @unlink($tmpCertPem);
-
-        if ($rc3 !== 0 || ! file_exists($tmpP12)) {
-            @unlink($tmpP12);
-            throw new \RuntimeException('Greška pri kreiranju čistog .p12 s aliasom "eracun".');
+        if (file_put_contents($jksPath, $jks) === false) {
+            throw new \RuntimeException('JKS nije moguće spremiti na server.');
         }
-
-        // 2. Konvertiraj čisti .p12 → .jks
-        $convertCmd = implode(' ', [
-            escapeshellarg($keytool),
-            '-importkeystore',
-            '-srckeystore', escapeshellarg($tmpP12),
-            '-srcstoretype PKCS12',
-            '-destkeystore', escapeshellarg($jksPath),
-            '-deststoretype JKS',
-            '-srcstorepass', escapeshellarg($lozinka),
-            '-deststorepass', escapeshellarg($lozinka),
-            '-noprompt 2>&1',
-        ]);
-        exec($convertCmd, $out, $rc);
-        @unlink($tmpP12);
-
-        if ($rc !== 0 || ! file_exists($jksPath)) {
-            throw new \RuntimeException('Greška pri konverziji .p12 u JKS: ' . implode(' ', $out));
-        }
-
-        // 3. Dodaj Sectigo intermediate u JKS (CXF koristi JKS i kao truststore)
-        $sectigoCert = env('ERACUN_SECTIGO_CERT', '/home/placko/sectigo_intermediate.pem');
-        if (file_exists($sectigoCert)) {
-            $addCmd = implode(' ', [
-                escapeshellarg($keytool),
-                '-import -trustcacerts',
-                '-alias sectigo-intermediate',
-                '-file', escapeshellarg($sectigoCert),
-                '-keystore', escapeshellarg($jksPath),
-                '-storepass', escapeshellarg($lozinka),
-                '-noprompt',
-            ]);
-            exec('bash -c ' . escapeshellarg($addCmd) . ' 2>&1');
-        }
+        @chmod($jksPath, 0600);
 
         $baseUrl = rtrim($middlewareUrl, '/');
         $okolina = $demo ? 'prez' : 'prod';
         $prefix  = "b2b_{$okolina}_";
 
-        // 4. Obriši stari UUID iz middlewarea ako postoji
+        // 2. Obriši stari UUID iz middlewarea ako postoji
         if ($stariUuid) {
             try {
                 Http::timeout(5)->post($baseUrl . '/obrisiB2BPostavku/' . $okolina . '/' . $stariUuid);
@@ -769,14 +694,14 @@ class EracunService
             }
         }
 
-        // 5. Registriraj novi JKS u middlewareu
+        // 3. Registriraj novi JKS u middlewareu
         Http::timeout(10)->asForm()->post($baseUrl . '/spremiB2BPostavke', [
             "{$prefix}putanjaJsk"         => $jksPath,
             "{$prefix}passJks"            => $lozinka,
             "{$prefix}nazivCertifikata"   => $alias,
         ]);
 
-        // 6. Dohvati UUID parsiranjem settings stranice
+        // 4. Dohvati UUID parsiranjem settings stranice
         $html = Http::timeout(10)->get($baseUrl . '/postavke?type=B2B')->body();
 
         $jksEsc = preg_quote($jksPath, '/');
