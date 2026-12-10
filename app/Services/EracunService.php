@@ -173,6 +173,7 @@ class EracunService
         }
 
         $odgovor  = $response->json() ?? [];
+        static::provjeriFinaOdgovor($odgovor, 'FINA nije prihvatila eRačun');
         $porukaId = $odgovor['idPoruke'] ?? $odgovor['id'] ?? $idPoruke;
 
         return [
@@ -223,6 +224,7 @@ class EracunService
         }
 
         $lista  = $listResponse->json() ?? [];
+        static::provjeriFinaOdgovor($lista, 'FINA nije vratila primljene eRačune');
         $stavke = $lista['b2BIncomingInvoiceList']['b2BIncomingInvoice'] ?? [];
         $novi    = 0;
         $ukupno  = count($stavke);
@@ -255,6 +257,7 @@ class EracunService
                 ->post($base . '/getInvoiceB2BRestCall', $detaljTijelo);
 
             $detalj = $detaljResponse->ok() ? ($detaljResponse->json() ?? []) : [];
+            static::provjeriFinaOdgovor($detalj, 'FINA nije vratila eRačun ' . $finaId);
 
             // XML može biti u xmlContent ili xmlRacun polju
             $xml = $detalj['xmlContent'] ?? $detalj['xmlRacun'] ?? $detalj['xml'] ?? null;
@@ -341,6 +344,7 @@ class EracunService
                 'Greška pri promjeni statusa eRačuna ' . $response->status() . ': ' . $response->body()
             );
         }
+        static::provjeriFinaOdgovor($response->json() ?? [], 'FINA nije promijenila status eRačuna');
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -361,6 +365,9 @@ class EracunService
             'idDokumentaDobavljaca'  => $racun->broj,
             'godina'                 => (string) $racun->datum_izdavanja->year,
         ];
+        if ($postavke->eracun_jks_uuid) {
+            $tijelo['jksUuid'] = $postavke->eracun_jks_uuid;
+        }
 
         $url      = rtrim($postavke->eracun_middleware_url, '/') . '/getB2BOutgoingInvoiceStatus';
         $response = Http::withHeaders(['Content-Type' => 'application/json'])
@@ -372,7 +379,10 @@ class EracunService
             );
         }
 
-        return $response->json() ?? [];
+        $odgovor = $response->json() ?? [];
+        static::provjeriFinaOdgovor($odgovor, 'Greška pri provjeri statusa');
+
+        return $odgovor;
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -433,6 +443,39 @@ class EracunService
         return null;
     }
 
+    /**
+     * FINA odbijenicu vraća kao HTTP 200: ili ackStatus nije ACCEPTED, ili je u odgovoru
+     * ErrorCode (npr. 970 "Korisnik nema prava", neispravan eRačun). Bez ove provjere bi se
+     * odbijen račun vodio kao poslan.
+     *
+     * @throws \RuntimeException
+     */
+    public static function provjeriFinaOdgovor(array $odgovor, string $opis): void
+    {
+        $polja = [];
+        array_walk_recursive($odgovor, function ($v, $k) use (&$polja) {
+            $k = strtolower((string) $k);
+            if (is_scalar($v) && trim((string) $v) !== '' && ! isset($polja[$k])) {
+                $polja[$k] = trim((string) $v);
+            }
+        });
+
+        $kod    = $polja['errorcode'] ?? '';
+        $odbijen = isset($polja['ackstatus']) && strtoupper($polja['ackstatus']) !== 'ACCEPTED';
+
+        if (($kod === '' || $kod === '0') && ! $odbijen) {
+            return;
+        }
+
+        $poruka = $polja['errormessage'] ?? $polja['ackstatustext'] ?? 'nepoznata greška';
+        $tekst  = $opis . ': ' . Str::limit($poruka, 500) . ($kod !== '' && $kod !== '0' ? ' (FINA ' . $kod . ')' : '');
+        if ($kod === '970') {
+            $tekst .= '. Certifikat nije povezan s tvrtkom na servisu FINA e-Račun — javi se FINA-i (pristupnica, web servis).';
+        }
+
+        throw new \RuntimeException($tekst);
+    }
+
     private static function middlewarePost(TvrtkaPostavke $postavke, string $putanja, array $tijelo, string $opis): array
     {
         if ($postavke->eracun_jks_uuid) {
@@ -446,7 +489,12 @@ class EracunService
             throw new \RuntimeException($opis . ': middleware vratio ' . $response->status() . ': ' . Str::limit($response->body(), 500));
         }
 
-        return $response->json() ?? ['odgovor' => Str::limit($response->body(), 2000)];
+        $odgovor = $response->json();
+        if (is_array($odgovor)) {
+            static::provjeriFinaOdgovor($odgovor, $opis);
+        }
+
+        return $odgovor ?? ['odgovor' => Str::limit($response->body(), 2000)];
     }
 
     /**

@@ -152,4 +152,25 @@ class Fiskalizacija2Test extends TestCase
         $this->assertSame('FISKALIZIRAN', $racun->fresh()->eracun_fisk_status);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/getB2BOutgoingInvoiceFiskStatus') && $r['idDokumenta'] === 1532051);
     }
+
+    public function test_fina_odbijenica_s_http_200_nije_uspjeh(): void
+    {
+        $primjeri = [
+            ['messageAck' => ['ackStatus' => 'ACCEPTED', 'ackStatusText' => 'x'], 'error' => ['errorCode' => '970', 'errorMessage' => 'Korisnik nema prava']],
+            ['messageAck' => ['ackStatus' => 'SYSTEM_ERROR', 'ackStatusText' => 'zabranjeni algoritam']],
+        ];
+        foreach ($primjeri as $odgovor) {
+            try {
+                EracunService::provjeriFinaOdgovor($odgovor, 'Test');
+            } catch (\RuntimeException $e) {
+                $this->assertMatchesRegularExpression('/nema prava|zabranjeni/', $e->getMessage());
+
+                continue;
+            }
+            $this->fail('Očekivana iznimka');
+        }
+
+        EracunService::provjeriFinaOdgovor(['messageAck' => ['ackStatus' => 'ACCEPTED', 'ackStatusCode' => 10], 'error' => null], 'Test');
+        EracunService::provjeriFinaOdgovor([], 'Test');
+    }
 }
