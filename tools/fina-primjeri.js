@@ -22,14 +22,6 @@ const OBRASCI = [
     'Ime skrbnika': P.ime, 'Prezime skrbnika': P.prezime, 'OIB skrbnika': OIB, 'Osobna iskaznica': true, 'Vrijedi do datuma': '31', 'Vrijedi do mjeseca': '12', 'Vrijedi do godine': '2030',
     'Broj identifikacijske isprave skrbnika': P.osobna, 'Državljanstvo skrbnika': 'hrvatsko', 'Broj mobitela skrbnika': P.mob, 'Adresa e-pošte skrbnika': P.mail,
     'Zaporka za opoziv i suspenziju certifikata': P.zaporka } },
-  { iz: 'ZahtjevAplikacijskieIDASeRacun.pdf', u: 'primjer-zahtjev-certifikat-eracun.pdf', polja: {
-    'Osobna iskaznica': 'X', 'Preuzimanje certifikata u obliku p12 datoteke': 'X', 'Zaporka za opoziv i suspenziju certifikata': P.zaporka,
-    'Ime i prezime osobe ovlaštene za zastupanje': P.puno, 'Skraćeni naziv poslovnog subjekta': P.naziv1, 'Skraćeni naziv poslovnog subjekta_nastavak': P.naziv2,
-    'OIB poslovnog subjekta': OIB, 'Matični broj poslovnog subjekta': P.mb, 'Ulica i broj adrese sjedišta poslovnog subjekta': P.ulica,
-    'Broj pošte adrese sjedišta poslovnog subjekta': P.posta, 'Mjesto sjedišta poslovnog subjekta': P.mjesto, 'Država sjedišta poslovnog subjekta': 'Hrvatska',
-    'Ime skrbnika': P.ime, 'Prezime skrbnika': P.prezime, 'OIB skrbnika': OIB, 'Vrijedi do datuma': '31', 'Vrijedi do mjeseca': '12', 'Vrijedi do godine': '2030',
-    'Broj identifiakcijske isprave skrbnika': P.osobna, 'Državljanstvo skrbnika': 'hrvatsko', 'Mobitel skrbnika': P.mob, 'Adrea e-pošte skrbnika': P.mail,
-    'Naziv aplikacije': 'Placko', 'Adresa e-pošte aplikacije ili servisa': P.mail } },
   { iz: 'UgovorAplikacijskieIDAS.pdf', u: 'primjer-ugovor-aplikacijski-certifikati.pdf', polja: {
     'topmostSubform[0].Page1[0].skraceniNaziv[0]': P.naziv, 'topmostSubform[0].Page1[0].sjediste[0]': 'Hrvatska, ' + P.mjesto + ', ' + P.ulica + ', OIB: ' + OIB,
     'topmostSubform[0].Page1[0].imePrezimeFunkcija[0]': P.puno + ', vlasnik obrta' } },

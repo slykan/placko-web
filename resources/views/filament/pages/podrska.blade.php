@@ -87,7 +87,7 @@
         </div>
 
         <div style="background:#fefce8; border:1px solid #fde68a; border-radius:0.5rem; padding:0.75rem 1rem; margin-bottom:1rem; font-size:0.875rem; color:#854d0e;">
-            <strong>Trebate i eRačun?</strong> Predajte u istom dolasku i dokumente za eRačun (dolje). Ugovor o aplikacijskim certifikatima je isti obrazac.
+            <strong>Trebate i eRačun?</strong> Isti certifikat vrijedi i za eRačun. U istom dolasku predajte još samo pristupnicu za Fina e-Račun (dolje).
         </div>
 
         <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
@@ -117,39 +117,35 @@
 
         <p style="color:#374151; margin-bottom:1rem; line-height:1.7;">
             S Fiskalizacijom 2.0 računi između poslovnih subjekata idu kao eRačuni (UBL 2.1). Paušalisti ih moraju slati od <strong>1. siječnja 2027.</strong>
-            Placko eRačune šalje i prima preko servisa <strong>Fina e-Račun</strong>. Za to trebaju dvije stvari: <strong>aplikacijski certifikat za e-Račun</strong>
-            (poseban, nije isti kao certifikat za fiskalizaciju) i <strong>pristupnica</strong> za servis.
+            Placko eRačune šalje i prima preko servisa <strong>Fina e-Račun</strong>. Za to trebate <strong>isti FINA certifikat kao za fiskalizaciju</strong> (novi se ne vadi)
+            i <strong>pristupnicu</strong> za servis.
         </p>
 
         <div style="{{ $sivo }}">
-            <p style="font-weight:600; margin-bottom:0.5rem;">1. Skinite i ispunite obrasce</p>
-            <p style="color:#6b7280; font-size:0.85rem; margin:-0.2rem 0 0.5rem;">Uz svaki obrazac je <strong>primjer popunjavanja</strong> s izmišljenim podacima: upišite iste stvari, ali svoje.</p>
+            <p style="font-weight:600; margin-bottom:0.5rem;">1. Skinite i ispunite pristupnicu</p>
+            <p style="color:#6b7280; font-size:0.85rem; margin:-0.2rem 0 0.5rem;">Uz obrazac je <strong>primjer popunjavanja</strong> s izmišljenim podacima: upišite iste stvari, ali svoje.</p>
             <ul style="color:#374151; line-height:1.9; margin:0; padding-left:1.25rem;">
-                <li><a href="https://rdc.fina.hr/obrasci/ZahtjevAplikacijskieIDASeRacun.pdf" target="_blank" rel="noopener" style="{{ $link }}">Zahtjev za izdavanje aplikacijskog certifikata za Fina e-Račun i e-Račun za državu</a> (1 primjerak) {!! $primjer('primjer-zahtjev-certifikat-eracun.pdf') !!}
-                    <br><span style="color:#6b7280; font-size:0.85rem;">Označite <strong>preuzimanje u obliku p12 datoteke</strong>. Naziv aplikacije upišite npr. <code style="{{ $kod }}">Placko</code>.</span></li>
                 <li><a href="https://www.fina.hr/ngsite/content/download/9166/164444/1" target="_blank" rel="noopener" style="{{ $link }}">Pristupnica za internetski servis Fina e-Račun za poslovne subjekte</a> (1 primjerak) {!! $primjer('primjer-pristupnica-fina-eracun.pdf') !!}
-                    <br><span style="color:#6b7280; font-size:0.85rem;">Točka 4: označite <strong>Web servis</strong>, upišite isti naziv aplikacije kao u zahtjevu i e-mail tvrtke. <em>Naziv poslužitelja (FQDN)</em> ostavite prazno.
+                    <br><span style="color:#6b7280; font-size:0.85rem;">Točka 4: označite <strong>Web servis</strong>, kao naziv aplikacije upišite <code style="{{ $kod }}">Placko</code> i dodajte e-mail tvrtke. <em>Naziv poslužitelja (FQDN)</em> ostavite prazno.
                     Točka 5, prava: <strong>Potpis i slanje</strong>, <strong>Pregled i prihvat</strong>, <strong>Slanje obavijesti o plaćanju</strong>. PEPPOL (inozemni računi) ne treba i dodatno se plaća.</span></li>
-                <li><a href="{{ $ugovor[0] }}" target="_blank" rel="noopener" style="{{ $link }}">Ugovor o aplikacijskim certifikatima</a>: isti kao za fiskalizaciju. Ako ga predajete u istom dolasku, u poslovnici pitajte treba li dodatni primjerak.</li>
-                <li>Preslika osobne iskaznice skrbnika certifikata</li>
             </ul>
             <p style="color:#6b7280; font-size:0.85rem; margin:0.6rem 0 0;">
-                Ne trebate: poslužiteljski (SSL) certifikat (Placko radi sinkrono), pristupnicu s poslovnim jedinicama (samo ako imate više poslovnica),
+                Ne trebate: zahtjev za certifikat „Fina e-Račun i e-Račun za državu” ni novi ugovor (vrijedi certifikat za fiskalizaciju), poslužiteljski (SSL) certifikat (Placko radi sinkrono), pristupnicu s poslovnim jedinicama (samo ako imate više poslovnica),
                 obrasce za FINA USB stick (oni su za ručni rad u FINA web aplikaciji).
             </p>
         </div>
 
         <div style="{{ $sivo }}">
-            <p style="font-weight:600; margin-bottom:0.5rem;">2. Predaja i preuzimanje</p>
+            <p style="font-weight:600; margin-bottom:0.5rem;">2. Predaja i povezivanje</p>
             <ol style="color:#374151; line-height:1.9; margin:0; padding-left:1.25rem;">
                 <li>Predaja je ista kao kod certifikata za fiskalizaciju: <strong>FINA poslovnica</strong> ili online na <a href="https://ospd.fina.hr" target="_blank" rel="noopener" style="{{ $link }}">ospd.fina.hr</a> (s kvalificiranim e-potpisom).</li>
-                <li>Aktivacijski podaci stižu e-mailom i SMS-om, certifikat preuzimate na <a href="https://usercert.fina.hr" target="_blank" rel="noopener" style="{{ $link }}">usercert.fina.hr</a> kao <code style="{{ $kod }}">.p12</code>.</li>
-                <li>U Placku: <strong>Postavke → eRačun</strong> uploadajte certifikat i lozinku.</li>
+                <li>Na temelju pristupnice FINA vašem certifikatu dodjeljuje prava za e-Račun. Ako Placko kod slanja javi grešku <strong>970</strong> (korisnik nema prava), nazovite FINA-u i zatražite da prava dodaju na vaš certifikat za fiskalizaciju.</li>
+                <li>U Placku: <strong>Postavke → eRačun</strong> uploadajte isti <code style="{{ $kod }}">.p12</code> i istu lozinku kao za fiskalizaciju.</li>
             </ol>
         </div>
 
         <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:0.5rem; padding:0.75rem 1rem; margin-bottom:1rem; font-size:0.875rem; color:#1e40af;">
-            <strong>Cijena:</strong> certifikat za e-Račun i korištenje servisa (po poslanom računu ili kroz paket) FINA naplaćuje prema svom cjeniku.
+            <strong>Cijena:</strong> certifikat se ne plaća ponovno. Korištenje servisa (po poslanom računu ili kroz paket) FINA naplaćuje prema svom cjeniku.
             Iznose provjerite u poslovnici ili na FINA-inim stranicama. Paket <em>Fina e-Račun PLUS</em> (e-Račun + e-Arhiv + Faktoring) nije potreban za Placko.
         </div>
 
