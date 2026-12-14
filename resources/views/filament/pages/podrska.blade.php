@@ -152,6 +152,22 @@
             </p>
         </div>
 
+        <div style="{{ $sivo }}">
+            <p style="font-weight:600; margin-bottom:0.5rem;">4. Primanje eRačuna u Placko (ako koristite MIKROeRAČUN)</p>
+            <p style="color:#374151; line-height:1.7; margin:0 0 0.5rem;">
+                Ulazni eRačuni za vaš OIB stižu samo na <strong>jedno mjesto</strong>, na adresu za zaprimanje koju ste potvrdili Poreznoj upravi.
+                Ako ste se za primanje prijavili u <strong>MIKROeRAČUN-u</strong>, računi stižu tamo, a ne u Placko.
+                Slanje iz Placka radi i tada.
+            </p>
+            <p style="color:#374151; line-height:1.7; margin:0 0 0.4rem;">Da ulazni eRačuni stižu u Placko:</p>
+            <ol style="color:#374151; line-height:1.9; margin:0; padding-left:1.25rem;">
+                <li>U MIKROeRAČUN-u preuzmite sve primljene račune (XML i PDF). Oni se ne prenose sami.</li>
+                <li>Zatražite od FINA-e (<a href="tel:08000080" style="{{ $link }}">0800 0080</a> ili poslovnica) da kao korisniku servisa <strong>Fina e-Račun za poslovne subjekte</strong> objave vašu adresu za zaprimanje eRačuna (AMS).</li>
+                <li>U <strong>ePorezna → FiskAplikacija</strong> pojavit će se nova adresa u statusu <strong>„Čeka potvrdu”</strong>. Potvrdite je, a zapis MIKROeRAČUN-a se tada sam isključi.</li>
+                <li>U Placku otvorite <strong>Ulazni eRačuni (URA)</strong> i kliknite <strong>Dohvati s FINA-e</strong>.</li>
+            </ol>
+        </div>
+
         <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:0.5rem; padding:0.75rem 1rem; margin-bottom:1rem; font-size:0.875rem; color:#1e40af;">
             <strong>Cijena:</strong> korištenje servisa (po poslanom računu ili kroz paket) FINA naplaćuje prema svom cjeniku.
             Paket <em>Fina e-Račun PLUS</em> (e-Račun + e-Arhiv + Faktoring) nije potreban za Placko.
