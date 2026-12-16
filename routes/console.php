@@ -24,3 +24,6 @@ Schedule::command('push:novosti')->hourlyAt(5)->between('8:00', '20:00');
 
 // Fiskalizacija 2.0: status fiskalizacije poslanih eRačuna
 Schedule::command('eracun:fisk-status')->dailyAt('06:30');
+
+// Ulazni eRačuni: svako jutro dohvat s FINA-e (kao gumb "Dohvati s FINA-e"), mail o novima korisnicima tvrtke
+Schedule::command('eracun:dohvati-primljene')->dailyAt('07:00');
