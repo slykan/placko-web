@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Paketi plačko.app (cijene su u config/cjenik.php).
- *  - Starter: računi, ponude, fiskalizacija, skladište za jednu tvrtku/obrt, bez podrške
+ *  - Starter: uz reklame (Google oglasi); računi, ponude, fiskalizacija, skladište za jednu tvrtku/obrt, bez podrške
  *  - Pro: + radni nalozi i zaposlenici, više tvrtki na jednom računu, podrška e-mailom
  *  - Business: + prioritetna podrška (SLA) i zahtjevi za nadogradnju
  */
@@ -30,6 +30,12 @@ enum Plan: string
             self::Pro => 'primary',
             self::Business => 'warning',
         };
+    }
+
+    /** Starter je besplatan uz reklame; Pro i Business su bez reklama. */
+    public function bezReklama(): bool
+    {
+        return $this !== self::Starter;
     }
 
     public function viseTvrtki(): bool

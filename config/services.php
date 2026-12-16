@@ -53,6 +53,13 @@ return [
         'credentials' => $firebaseCredentials,
     ],
 
+    // Google AdSense: reklame u aplikaciji za Starter korisnike (partials/reklama-app).
+    // Bez ADSENSE_APP_SLOT prikazuje se naš banner "Prijeđi na Pro bez reklama".
+    'adsense' => [
+        'client' => env('ADSENSE_CLIENT', 'ca-pub-3054841074530422'),
+        'app_slot' => env('ADSENSE_APP_SLOT'),
+    ],
+
     'puls' => [
         'veza_tajna' => env('PULS_VEZA_TAJNA'),
     ],

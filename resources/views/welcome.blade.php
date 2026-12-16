@@ -518,6 +518,8 @@
         .plan-features li .check { color: var(--p); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
         .plan-features li .cross { color: #d1d5db; flex-shrink: 0; margin-top: 1px; }
         .plan-features li.no { color: #9ca3af; }
+        .plan-features li.plan-ads { color: #92400e; font-weight: 600; }
+        .plan-features li .ad-mark { flex-shrink: 0; margin-top: 1px; font-size: .62rem; font-weight: 800; letter-spacing: .04em; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; padding: 1px 4px; line-height: 1.3; }
         .plan-cta {
             display: block; text-align: center; margin-top: 28px;
             padding: 12px; border-radius: 10px; font-weight: 700; font-size: .95rem;
@@ -972,7 +974,7 @@
             ];
             $kartice = [
                 ['plan' => $planStarter, 'i' => 1, 'naziv' => 'Starter', 'jed' => 'zauvijek', 'opis' => 'Računi, ponude, fiskalizacija i skladište za jednu tvrtku ili obrt.', 'uklj' => null, 'cta' => 'Počni besplatno', 'href' => '/admin/register', 'klasa' => 'plan-cta-outline', 'featured' => false],
-                ['plan' => $planPro, 'i' => 2, 'naziv' => 'Pro', 'jed' => 'mj', 'opis' => 'Za obrte sa zaposlenicima i one koji vode više tvrtki.', 'uklj' => 'Sve iz Starter plana + radni nalozi, više tvrtki i podrška', 'cta' => 'Isprobaj Pro', 'href' => '/admin/register', 'klasa' => 'plan-cta-solid', 'featured' => true],
+                ['plan' => $planPro, 'i' => 2, 'naziv' => 'Pro', 'jed' => 'mj', 'opis' => 'Za obrte sa zaposlenicima i one koji vode više tvrtki.', 'uklj' => 'Sve iz Starter plana + bez reklama, radni nalozi, više tvrtki i podrška', 'cta' => 'Isprobaj Pro', 'href' => '/admin/register', 'klasa' => 'plan-cta-solid', 'featured' => true],
                 ['plan' => $planBusiness, 'i' => 3, 'naziv' => 'Business', 'jed' => 'mj', 'opis' => 'Za tvrtke kojima je važna brza podrška i prilagodbe.', 'uklj' => 'Sve iz Pro plana + SLA i nadogradnje', 'cta' => 'Kontaktiraj nas', 'href' => '/kontakt', 'klasa' => 'plan-cta-outline', 'featured' => false],
             ];
         @endphp
@@ -989,6 +991,11 @@
                 </div>
                 <div class="plan-divider"></div>
                 <ul class="plan-features">
+                    @if ($k['i'] === 1)
+                        <li class="plan-ads"><span class="ad-mark">AD</span> Reklame (Google oglasi)</li>
+                    @else
+                        <li><span class="check">✓</span> <strong>Bez reklama</strong></li>
+                    @endif
                     @foreach ($mogucnosti as $m)
                         @if ($m[$k['i']])
                             <li><span class="check">✓</span> {{ $m[0] }}@if(($m[4] ?? null) === 'uskoro')<span class="uskoro-oznaka">uskoro</span>@endif</li>
@@ -1080,7 +1087,7 @@
                     <span class="faq-icon">+</span>
                 </label>
                 <div class="faq-body">
-                    <p>Da — Starter plan je besplatan zauvijek i ima sve što treba za jednu tvrtku ili obrt: neograničene račune i ponude, PDF s HUB-3 barkodom, slanje e-mailom, fiskalizaciju, eRačun XML, PO-SD, IRA knjigu, pretplate i skladište. Pro plan (4,99 €/mj) dodaje radne naloge sa zaposlenicima (zaposlenik nalog prima mailom i sam upisuje sate, materijal i potpis klijenta), više tvrtki na jednom računu i podršku e-mailom, a Business (12,99 €/mj) prioritetnu podršku i zahtjeve za nadogradnju.</p>
+                    <p>Da — Starter plan je besplatan zauvijek (uz reklame) i ima sve što treba za jednu tvrtku ili obrt: neograničene račune i ponude, PDF s HUB-3 barkodom, slanje e-mailom, fiskalizaciju, eRačun XML, PO-SD, IRA knjigu, pretplate i skladište. Pro plan (4,99 €/mj) je bez reklama i dodaje radne naloge sa zaposlenicima (zaposlenik nalog prima mailom i sam upisuje sate, materijal i potpis klijenta), više tvrtki na jednom računu i podršku e-mailom, a Business (12,99 €/mj) prioritetnu podršku i zahtjeve za nadogradnju.</p>
                 </div>
             </div>
 

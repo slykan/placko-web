@@ -114,6 +114,12 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         return $plan;
     }
 
+    /** Reklame u aplikaciji vide samo korisnici na Starter paketu (administratori nikad). */
+    public function vidiReklame(): bool
+    {
+        return ! $this->isAdmin() && ! $this->paket()->bezReklama();
+    }
+
     public function mozeDodatiTvrtku(): bool
     {
         return $this->paket()->viseTvrtki() || ! $this->tvrtke()->exists();
