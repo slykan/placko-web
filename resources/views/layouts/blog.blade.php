@@ -53,7 +53,7 @@
         a { color: inherit; text-decoration: none; }
         img { display: block; }
 
-        nav {
+        nav.glavni {
             position: fixed; top: 0; left: 0; right: 0; z-index: 100;
             background: rgba(247,250,250,.88);
             backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
@@ -231,7 +231,7 @@
         .btn-tool:hover { background: var(--pd); }
         .btn-tool.secondary { background: var(--white); color: var(--pd); border: 1.5px solid var(--border); }
         @media print {
-            nav, footer, .no-print, .article-cta { display: none !important; }
+            nav.glavni, footer, .no-print, .article-cta { display: none !important; }
             main { padding: 0; }
             .tool { border: 0; padding: 0; }
         }
@@ -268,7 +268,7 @@
 </head>
 <body>
 
-<nav>
+<nav class="glavni">
     <a href="/" class="nav-logo">
         <img src="/img/placko-logo.svg" alt="plačko.app">
     </a>
