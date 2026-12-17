@@ -317,9 +317,39 @@
         .features-bg { background: var(--white); }
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-auto-flow: column;
+            grid-auto-columns: calc((100% - 48px) / 3);
             gap: 24px;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            scrollbar-width: none;
+            padding: 8px 2px 16px;
+            margin: -8px -2px -16px;
         }
+        .features-grid::-webkit-scrollbar { display: none; }
+        .features-grid > .feature-card { scroll-snap-align: start; }
+        @media (max-width: 980px) { .features-grid { grid-auto-columns: calc((100% - 24px) / 2); } }
+        @media (max-width: 640px) { .features-grid { grid-auto-columns: 100%; } }
+        .klizac { position: relative; }
+        .klizac-strelica {
+            position: absolute; top: 50%; transform: translateY(-50%);
+            width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+            background: var(--white); color: var(--p); box-shadow: var(--shadow-lg);
+            display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2;
+            transition: background .2s, color .2s;
+        }
+        .klizac-strelica:hover { background: var(--p); color: #fff; }
+        .klizac-strelica svg { width: 20px; height: 20px; }
+        .klizac-strelica.lijevo { left: -22px; }
+        .klizac-strelica.desno { right: -22px; }
+        @media (max-width: 980px) { .klizac-strelica { display: none; } }
+        .klizac-tocke { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
+        .klizac-tocke button {
+            width: 10px; height: 10px; border-radius: 99px; border: 0; padding: 0; cursor: pointer;
+            background: var(--p); opacity: .25; transition: width .3s, opacity .3s;
+        }
+        .klizac-tocke button[aria-current="true"] { width: 32px; opacity: 1; }
         .feature-card {
             background: var(--bg);
             border: 1px solid var(--border);
@@ -577,36 +607,6 @@
         .brojka-opis { margin-top: 4px; font-size: .9rem; color: var(--muted); line-height: 1.55; position: relative; z-index: 1; }
         @@media (max-width: 860px) { .brojke-inner { grid-template-columns: 1fr; max-width: 440px; } .brojke { padding: 64px 6%; } }
 
-        /* ── FAQ ────────────────────────────────────────── */
-        .faq-bg { background: var(--white); }
-        .faq-list { max-width: 720px; margin: 0 auto; }
-        .faq-item { border-bottom: 1px solid var(--border); }
-        .faq-item input[type="checkbox"] { display: none; }
-        .faq-label {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 22px 0; cursor: pointer;
-            font-size: 1rem; font-weight: 650; color: var(--text);
-            user-select: none; gap: 16px;
-        }
-        .faq-label:hover { color: var(--p); }
-        .faq-icon {
-            width: 28px; height: 28px; border-radius: 50%;
-            background: var(--pl); color: var(--p);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 18px; font-weight: 400; flex-shrink: 0;
-            transition: transform .3s, background .2s;
-        }
-        .faq-item input:checked ~ .faq-label .faq-icon {
-            transform: rotate(45deg); background: var(--p); color: white;
-        }
-        .faq-body {
-            max-height: 0; overflow: hidden;
-            transition: max-height .35s ease, padding .35s ease;
-        }
-        .faq-item input:checked ~ .faq-body {
-            max-height: 300px; padding-bottom: 20px;
-        }
-        .faq-body p { color: var(--muted); font-size: .95rem; line-height: 1.75; }
 
         /* ── FINAL CTA ──────────────────────────────────── */
         .cta-section { background: var(--bg); }
@@ -699,7 +699,7 @@
         <a href="#cijene" class="nav-link">Cijene</a>
         <a href="/alati" class="nav-link">Alati</a>
         <a href="/novosti" class="nav-link">Novosti</a>
-        <a href="#faq" class="nav-link">FAQ</a>
+        <a href="/novosti#faq" class="nav-link">FAQ</a>
         <a href="/kontakt" class="nav-link">Kontakt</a>
         <a href="/admin" class="btn-nav-outline">Prijava</a>
         <a href="/admin/register" class="btn-nav-solid">Regaj se</a>
@@ -833,7 +833,9 @@
                 fiskalizacija i eRačun bez dodatnih komplikacija.
             </p>
         </div>
-        <div class="features-grid">
+        <div class="klizac" data-klizac role="region" aria-roledescription="klizač" aria-label="Značajke Plačka">
+        <button type="button" class="klizac-strelica lijevo" data-natrag aria-label="Prethodne značajke"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
+        <div class="features-grid" data-traka>
             <article class="feature-card">
                 <div class="feature-icon-wrap"><x-heroicon-o-document-text /></div>
                 <h3>Izlazni računi (IRA)</h3>
@@ -883,10 +885,57 @@
                 <span class="feature-tag">Novo · Pro • Business</span>
             </article>
         </div>
+        <button type="button" class="klizac-strelica desno" data-naprijed aria-label="Sljedeće značajke"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+        <div class="klizac-tocke" data-tocke></div>
+        </div>
     </div>
 </section>
 
-<!-- ══ HOW IT WORKS ════════════════════════════════════ -->
+<script>
+// Klizač značajki: jedan red, sam se vrti u krug (4,5 s), stoji pod mišem/prstom; strelice i točkice
+(() => {
+    document.querySelectorAll('[data-klizac]').forEach((k) => {
+        const traka = k.querySelector('[data-traka]'), tocke = k.querySelector('[data-tocke]');
+        let str = 0, ukupno = 1, stoji = false, sat = null;
+        const korak = () => traka.clientWidth + parseFloat(getComputedStyle(traka).columnGap || 0);
+        const izracunaj = () => {
+            const n = Math.max(1, Math.round((traka.scrollWidth - traka.clientWidth) / korak()) + 1);
+            str = Math.min(n - 1, Math.round(traka.scrollLeft / korak()));
+            if (n !== ukupno || tocke.children.length !== n) {
+                ukupno = n; tocke.innerHTML = '';
+                for (let i = 0; i < n; i++) {
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.setAttribute('aria-label', 'Stranica ' + (i + 1));
+                    b.addEventListener('click', () => idi(i));
+                    tocke.appendChild(b);
+                }
+            }
+            [...tocke.children].forEach((b, i) => b.setAttribute('aria-current', i === str ? 'true' : 'false'));
+            tocke.hidden = ukupno < 2;
+        };
+        const idi = (i) => { i = (i + ukupno) % ukupno; traka.scrollTo({ left: i * korak(), behavior: 'smooth' }); kreni(); };
+        const kreni = () => {
+            clearInterval(sat);
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            sat = setInterval(() => { if (! stoji && ! document.hidden) idi(str + 1); }, 4500);
+        };
+        k.querySelector('[data-natrag]').addEventListener('click', () => idi(str - 1));
+        k.querySelector('[data-naprijed]').addEventListener('click', () => idi(str + 1));
+        let t; traka.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(izracunaj, 80); }, { passive: true });
+        addEventListener('resize', () => { clearTimeout(t); t = setTimeout(izracunaj, 150); });
+        k.addEventListener('mouseenter', () => stoji = true);
+        k.addEventListener('mouseleave', () => stoji = false);
+        k.addEventListener('focusin', () => stoji = true);
+        k.addEventListener('focusout', () => stoji = false);
+        k.addEventListener('touchstart', () => stoji = true, { passive: true });
+        k.addEventListener('touchend', () => setTimeout(() => stoji = false, 3000), { passive: true });
+        izracunaj(); kreni();
+    });
+})();
+</script>
+
+<!-- ══ HOW IT WORKS
+ ════════════════════════════════════ -->
 <section class="how-bg">
     <div class="section-inner">
         <div class="section-header center">
@@ -1071,85 +1120,6 @@
 </script>
 @endif
 
-<!-- ══ FAQ ════════════════════════════════════════════ -->
-<section id="faq" class="faq-bg">
-    <div class="section-inner">
-        <div class="section-header center">
-            <span class="section-tag">FAQ</span>
-            <h2 class="section-title">Često postavljana pitanja</h2>
-        </div>
-        <div class="faq-list">
-
-            <div class="faq-item">
-                <input type="checkbox" id="faq1">
-                <label class="faq-label" for="faq1">
-                    Je li plačko.app besplatan?
-                    <span class="faq-icon">+</span>
-                </label>
-                <div class="faq-body">
-                    <p>Da — Starter plan je besplatan zauvijek (uz reklame) i ima sve što treba za jednu tvrtku ili obrt: neograničene račune i ponude, PDF s HUB-3 barkodom, slanje e-mailom, fiskalizaciju, eRačun XML, PO-SD, IRA knjigu, pretplate i skladište. Pro plan (4,99 €/mj) je bez reklama i dodaje radne naloge sa zaposlenicima (zaposlenik nalog prima mailom i sam upisuje sate, materijal i potpis klijenta), više tvrtki na jednom računu i podršku e-mailom, a Business (12,99 €/mj) prioritetnu podršku i zahtjeve za nadogradnju.</p>
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <input type="checkbox" id="faq2">
-                <label class="faq-label" for="faq2">
-                    Trebam li FINA certifikat?
-                    <span class="faq-icon">+</span>
-                </label>
-                <div class="faq-body">
-                    <p>Da, ako izdaješ račune građanima: od 01.01.2026. fiskaliziraju se svi računi u krajnjoj potrošnji, bez obzira plaća li kupac gotovinom, karticom ili na transakcijski račun (Zakon o fiskalizaciji, NN 89/2025). Za to trebaš FINA fiskalizacijski certifikat (.p12). Za slanje eRačuna tvrtkama iz plačko.app trebaš i ugovor s FINA-om za eRačun s pripadajućim certifikatom.</p>
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <input type="checkbox" id="faq3">
-                <label class="faq-label" for="faq3">
-                    Mogu li slati eRačune tvrtkama i državnim tijelima?
-                    <span class="faq-icon">+</span>
-                </label>
-                <div class="faq-body">
-                    <p>Da. plačko.app izrađuje eRačun u hrvatskom formatu CIUS-HR (EN 16931) s KPD šifrom na svakoj stavci i šalje ga preko FINA servisa tvrtkama, obrtima i javnim naručiteljima. Kad kupac plati, naplatu jednim klikom prijaviš Poreznoj, a status fiskalizacije plačko.app provjerava sam. XML eRačuna možeš i preuzeti, npr. za predaju kroz drugog posrednika.</p>
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <input type="checkbox" id="faq4">
-                <label class="faq-label" for="faq4">
-                    Podržavate li više tvrtki na jednom računu?
-                    <span class="faq-icon">+</span>
-                </label>
-                <div class="faq-body">
-                    <p>Da — od Pro plana nadalje možeš upravljati neograničenim brojem tvrtki (obrt, d.o.o., j.d.o.o.) iz jednog korisničkog računa. Svaka tvrtka ima potpuno odvojene račune, klijente, usluge i dokumente.</p>
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <input type="checkbox" id="faq5">
-                <label class="faq-label" for="faq5">
-                    Mogu li koristiti vlastiti e-mail server za slanje računa?
-                    <span class="faq-icon">+</span>
-                </label>
-                <div class="faq-body">
-                    <p>Da — u Postavkama možeš konfigurirati vlastiti SMTP server (host, port, TLS/SSL, korisnik, lozinka). Računi se šalju s tvojem domenom i iz tvog inboxa, ne s neke zajedničke adrese. Svaka tvrtka ima vlastite SMTP postavke.</p>
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <input type="checkbox" id="faq6">
-                <label class="faq-label" for="faq6">
-                    Gdje se čuvaju moji podaci?
-                    <span class="faq-icon">+</span>
-                </label>
-                <div class="faq-body">
-                    <p>Podaci se čuvaju na sigurnim serverima u EU. FINA certifikati se pohranjuju enkriptirano na serveru, lozinke su kriptirane. Aplikacija je multi-tenant arhitekture — svaka tvrtka vidi isključivo svoje podatke.</p>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
-
 <!-- ══ FINAL CTA ═══════════════════════════════════════ -->
 <section class="cta-section">
     <div class="section-inner">
@@ -1175,7 +1145,7 @@
                     <li><a href="#znacajke">Značajke</a></li>
                     <li><a href="#cijene">Cijene</a></li>
                     <li><a href="/novosti">Novosti i vodiči</a></li>
-                    <li><a href="#faq">FAQ</a></li>
+                    <li><a href="/novosti#faq">FAQ</a></li>
                     <li><a href="/admin/register">Registracija</a></li>
                 </ul>
             </div>

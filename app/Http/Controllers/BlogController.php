@@ -266,8 +266,13 @@ class BlogController extends Controller
             $kategorija = null;
         }
 
+        $str = max(1, (int) $request->query('page', 1));
+        $posts = (new \Illuminate\Pagination\LengthAwarePaginator($posts->values()->forPage($str, 10)->values(), $posts->count(), 10, $str, ['path' => route('novosti.index')]))
+            ->appends(array_filter(['kategorija' => $kategorija]));
+        abort_if($str > 1 && $posts->isEmpty(), 404);
+
         return view('novosti.index', [
-            'posts' => $posts->values()->all(),
+            'posts' => $posts,
             'kategorija' => $kategorija,
         ]);
     }

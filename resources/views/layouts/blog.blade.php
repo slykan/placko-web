@@ -7,7 +7,7 @@
     <title>{{ $title ?? 'Novosti' }} — plačko.app</title>
     <meta name="description" content="{{ $description ?? 'Novosti, savjeti i upute za korištenje plačko.app aplikacije za fakturiranje i računovodstvo.' }}">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="canonical" href="{{ $canonical ?? url()->current() }}">
 
     <meta property="og:type" content="article">
     <meta property="og:title" content="{{ $title ?? 'Novosti' }} — plačko.app">
@@ -153,6 +153,43 @@
         .post-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 28px; }
         .post-filter a { padding: 7px 16px; border-radius: 99px; border: 1.5px solid var(--border); font-size: .9rem; font-weight: 600; color: var(--muted); background: var(--white); }
         .post-filter a.on, .post-filter a:hover { border-color: var(--p); color: var(--pd); }
+        .stranice { display: flex; justify-content: center; gap: 6px; margin-top: 40px; flex-wrap: wrap; }
+        .stranice a, .stranice span { min-width: 40px; height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1.5px solid var(--border); font-weight: 600; color: var(--muted); background: var(--white); }
+        .stranice a:hover { border-color: var(--p); color: var(--pd); }
+        .stranice .on { background: var(--p); border-color: var(--p); color: #fff; }
+        .stranice .off { opacity: .35; }
+        /* ── FAQ ────────────────────────────────────────── */
+        .faq-list { max-width: 720px; margin: 0 auto; }
+        .faq-item { border-bottom: 1px solid var(--border); }
+        .faq-item input[type="checkbox"] { display: none; }
+        .faq-label {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 22px 0; cursor: pointer;
+            font-size: 1rem; font-weight: 650; color: var(--text);
+            user-select: none; gap: 16px;
+        }
+        .faq-label:hover { color: var(--p); }
+        .faq-icon {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: var(--pl); color: var(--p);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 400; flex-shrink: 0;
+            transition: transform .3s, background .2s;
+        }
+        .faq-item input:checked ~ .faq-label .faq-icon {
+            transform: rotate(45deg); background: var(--p); color: white;
+        }
+        .faq-body {
+            max-height: 0; overflow: hidden;
+            transition: max-height .35s ease, padding .35s ease;
+        }
+        .faq-item input:checked ~ .faq-body {
+            max-height: 300px; padding-bottom: 20px;
+        }
+        .faq-body p { color: var(--muted); font-size: .95rem; line-height: 1.75; }
+        .faq-sekcija { margin-top: 72px; scroll-margin-top: 90px; }
+        .faq-sekcija h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; margin-bottom: 16px; }
+        .faq-sekcija .faq-list { max-width: none; }
         article.post-body table, .tool table { width: 100%; border-collapse: collapse; margin: 8px 0 20px; font-size: .95rem; }
         article.post-body th, article.post-body td, .tool th, .tool td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
         article.post-body th, .tool th { background: var(--bg); font-weight: 700; color: var(--pd); }
@@ -240,7 +277,7 @@
         <a href="/#cijene" class="nav-link">Cijene</a>
         <a href="/alati" class="nav-link {{ ($nav ?? '') === 'alati' ? 'active' : '' }}">Alati</a>
         <a href="/novosti" class="nav-link {{ ($nav ?? 'novosti') === 'novosti' ? 'active' : '' }}">Novosti</a>
-        <a href="/#faq" class="nav-link">FAQ</a>
+        <a href="/novosti#faq" class="nav-link">FAQ</a>
         <a href="/kontakt" class="nav-link">Kontakt</a>
         <a href="/admin" class="btn-nav-outline">Prijava</a>
         <a href="/admin/register" class="btn-nav-solid">Regaj se</a>

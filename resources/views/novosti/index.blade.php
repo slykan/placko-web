@@ -2,6 +2,7 @@
     'title' => $kategorija === 'vodic' ? 'Vodiči za paušaliste i obrtnike' : 'Novosti i vodiči',
     'description' => 'Vodiči za paušalne obrtnike (porez, doprinosi, fiskalizacija, eRačun, sidrene i bazne cijene) i novosti iz plačko.app aplikacije za fakturiranje.',
     'nav' => 'novosti',
+    'canonical' => $posts->url($posts->currentPage()),
 ])
 
 @section('content')
@@ -31,4 +32,32 @@
             </a>
         @endforeach
     </div>
+
+    @if ($posts->hasPages())
+        <nav class="stranice" aria-label="Stranice">
+            @if ($posts->onFirstPage())
+                <span class="off" aria-hidden="true">‹</span>
+            @else
+                <a href="{{ $posts->previousPageUrl() }}" rel="prev" aria-label="Prethodna stranica">‹</a>
+            @endif
+            @foreach (range(1, $posts->lastPage()) as $s)
+                @if ($s === $posts->currentPage())
+                    <span class="on" aria-current="page">{{ $s }}</span>
+                @else
+                    <a href="{{ $posts->url($s) }}" aria-label="Stranica {{ $s }}">{{ $s }}</a>
+                @endif
+            @endforeach
+            @if ($posts->hasMorePages())
+                <a href="{{ $posts->nextPageUrl() }}" rel="next" aria-label="Sljedeća stranica">›</a>
+            @else
+                <span class="off" aria-hidden="true">›</span>
+            @endif
+        </nav>
+    @endif
+
+    <section id="faq" class="faq-sekcija" aria-labelledby="faq-naslov">
+        <span class="page-eyebrow">FAQ</span>
+        <h2 id="faq-naslov">Često postavljana pitanja</h2>
+        @include('partials.faq')
+    </section>
 @endsection
