@@ -1145,6 +1145,7 @@
                     <li><a href="#znacajke">Značajke</a></li>
                     <li><a href="#cijene">Cijene</a></li>
                     <li><a href="/novosti">Novosti i vodiči</a></li>
+                    <li><a href="/upute">Upute za korištenje</a></li>
                     <li><a href="/novosti#faq">FAQ</a></li>
                     <li><a href="/admin/register">Registracija</a></li>
                 </ul>

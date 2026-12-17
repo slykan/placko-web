@@ -55,6 +55,7 @@ Route::get('/novosti', [BlogController::class, 'index'])->name('novosti.index');
 Route::get('/novosti/{slug}', [BlogController::class, 'show'])->name('novosti.show');
 
 Route::get('/alati', [AlatiController::class, 'index'])->name('alati.index');
+Route::view('/upute', 'upute.index')->name('upute');
 Route::get('/alati/{slug}', [AlatiController::class, 'show'])->name('alati.show');
 
 foreach (['o-nama', 'kontakt', 'privatnost', 'uvjeti-koristenja', 'brisanje-racuna'] as $stranica) {
@@ -70,6 +71,7 @@ Route::get('/sitemap.xml', function () {
         ['loc' => url('/'), 'priority' => '1.0'],
         ['loc' => url('/alati'), 'priority' => '0.9'],
         ['loc' => url('/novosti'), 'priority' => '0.8'],
+        ['loc' => url('/upute'), 'priority' => '0.8'],
     ];
     foreach (AlatiController::alati() as $a) {
         $urls[] = ['loc' => url('/alati/'.$a['slug']), 'priority' => '0.9'];
