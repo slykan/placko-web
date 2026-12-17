@@ -699,6 +699,7 @@
         <a href="#cijene" class="nav-link">Cijene</a>
         <a href="/alati" class="nav-link">Alati</a>
         <a href="/novosti" class="nav-link">Novosti</a>
+        <a href="/upute" class="nav-link">Upute</a>
         <a href="/novosti#faq" class="nav-link">FAQ</a>
         <a href="/kontakt" class="nav-link">Kontakt</a>
         <a href="/admin" class="btn-nav-outline">Prijava</a>
