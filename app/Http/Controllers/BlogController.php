@@ -21,6 +21,14 @@ class BlogController extends Controller
     {
         return [
             [
+                'slug' => 'izdavanje-racuna-pausalni-obrt-besplatno',
+                'kategorija' => 'vodic',
+                'title' => 'Izdavanje računa za paušalni obrt besplatno: kako izdati račun online',
+                'excerpt' => 'Zašto Word i Excel od 2026. više nisu dovoljni, što paušalist besplatno dobiva u plačko.app (neograničeni računi, HUB-3, fiskalizacija, eRačun, knjiga prometa) i kako izdati prvi račun korak po korak.',
+                'date' => '2026-12-17',
+                'read' => '5 min čitanja',
+            ],
+            [
                 'slug' => 'placko-spreman-za-fiskalizaciju-2-0',
                 'kategorija' => 'novosti',
                 'title' => 'plačko.app je spreman za Fiskalizaciju 2.0: KPD šifre i prijava naplate eRačuna',
