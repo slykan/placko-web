@@ -10,9 +10,10 @@
     .upute-traka { background: #fff; border: 1px solid var(--u-rub); border-radius: .75rem; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
     .upute-trazi { width: 100%; padding: .65rem .9rem; border: 1px solid var(--u-rub); border-radius: .6rem; font-size: .95rem; background: #f9fafb; color: var(--u-tekst); }
     .upute-trazi:focus { outline: 2px solid var(--u-p); outline-offset: 1px; background: #fff; }
-    .upute-sadrzaj { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .35rem 1rem; margin-top: 1rem; padding: 0; list-style: none; }
-    .upute-sadrzaj a { display: block; padding: .3rem 0; font-weight: 500; color: #374151; text-decoration: none; font-size: .92rem; }
-    .upute-sadrzaj a:hover { color: var(--u-p); }
+    .upute-sadrzaj { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .5rem; margin-top: 1rem; padding: 0; list-style: none; }
+    .upute-sadrzaj a { display: flex; align-items: center; justify-content: space-between; gap: .5rem; height: 100%; padding: .55rem .8rem; border: 1px solid var(--u-rub); border-radius: .6rem; background: #f9fafb; font-weight: 600; color: #374151; text-decoration: none; font-size: .88rem; line-height: 1.3; transition: background .15s, border-color .15s, color .15s; }
+    .upute-sadrzaj a::after { content: "→"; color: var(--u-p); font-weight: 700; flex: none; }
+    .upute-sadrzaj a:hover { background: var(--u-pl); border-color: var(--u-p); color: #134e4a; }
     .upute-grupa { font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--u-p); margin: 2rem 0 .75rem; }
     .upute-odjeljak { background: #fff; border: 1px solid var(--u-rub); border-radius: .75rem; padding: 1.5rem 2rem; margin-bottom: 1.25rem; scroll-margin-top: 90px; }
     .upute-odjeljak h2 { font-size: 1.1rem; font-weight: 700; margin: 0; }
