@@ -199,14 +199,14 @@ class EracunService
         try {
             $rez = static::izvrsiDohvatPrimljenih($postavke);
         } catch (\Throwable $e) {
-            $postavke->forceFill([eracun_provjereno_at => now(), eracun_provjera_greska => mb_substr($e->getMessage(), 0, 500)])->saveQuietly();
+            $postavke->forceFill(['eracun_provjereno_at' => now(), 'eracun_provjera_greska' => mb_substr($e->getMessage(), 0, 500)])->saveQuietly();
             throw $e;
         }
         $postavke->forceFill([
-            eracun_provjereno_at   => now(),
-            eracun_provjera_ukupno => $rez[ukupno],
-            eracun_provjera_novih  => $rez[novi],
-            eracun_provjera_greska => null,
+            'eracun_provjereno_at'   => now(),
+            'eracun_provjera_ukupno' => $rez['ukupno'],
+            'eracun_provjera_novih'  => $rez['novi'],
+            'eracun_provjera_greska' => null,
         ])->saveQuietly();
 
         return $rez;
