@@ -43,6 +43,10 @@ Route::get('/cjenik.csv', function () {
             'NE',
             $plan['cijena_csv']
         );
+        // Godišnja naplata (12 mjeseci po cijeni 10) – redovna cijena, nije akcija
+        if (! empty($plan['godisnje_csv'])) {
+            $redovi[] = sprintf('%s (naplata godišnje),%s,godina,%s,%s', $plan['naziv'], $plan['godisnje_csv'], 'NE', $plan['godisnje_csv']);
+        }
     }
 
     return response(implode("\n", $redovi)."\n", 200, [

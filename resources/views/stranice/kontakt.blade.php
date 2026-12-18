@@ -115,6 +115,7 @@
                             <span>
                                 <strong>{{ $paket['naziv'] }}</strong>
                                 <em>{{ $paket['cijena_prikaz'] }}<small> / {{ $paket['jedinica'] }}</small></em>
+                                @if (! empty($paket['godisnje_prikaz']))<small>naplata godišnje {{ $paket['godisnje_prikaz'] }} (2 mj. gratis)</small>@endif
                             </span>
                         </label>
                     @endforeach

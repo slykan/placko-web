@@ -536,6 +536,9 @@
             vertical-align: baseline;
         }
         .plan-anchor-price { font-size: .8rem; color: var(--light); margin-bottom: 4px; }
+        .plan-yearly { font-size: .88rem; color: var(--ink, #1f2937); margin: 2px 0 6px; }
+        .plan-yearly strong { font-weight: 700; }
+        .plan-yearly .gratis { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: #e3f6f3; color: #1f7a6f; font-size: .75rem; font-weight: 700; }
         .plan-desc { color: var(--muted); font-size: .88rem; margin: 10px 0 22px; min-height: 5.7em; }
         .plan-includes { display: inline-block; margin-top: 6px; font-size: .75rem; font-weight: 700; color: var(--pd); background: var(--pl); padding: 3px 10px; border-radius: 99px; }
         .plan .plan-features { flex: 1; }
@@ -998,7 +1001,7 @@
         <div class="section-header center">
             <span class="section-tag">Cijene</span>
             <h2 class="section-title">Jednostavne cijene, bez iznenađenja</h2>
-            <p class="section-sub">Starter je besplatan zauvijek i ima sve za račune, ponude i fiskalizaciju jedne tvrtke ili obrta.</p>
+            <p class="section-sub">Starter je besplatan zauvijek i ima sve za račune, ponude i fiskalizaciju jedne tvrtke ili obrta. Pro i Business naplaćuju se godišnje – plaćaš 10 mjeseci, a koristiš 12.</p>
         </div>
         @php
             $planStarter = collect($cjenik)->firstWhere('naziv', 'Starter');
@@ -1034,7 +1037,10 @@
                 @if ($k['featured'])<div class="plan-badge">Najpopularniji</div>@endif
                 <div class="plan-name">{{ $k['naziv'] }}</div>
                 <div class="plan-price">{{ $k['plan']['cijena_prikaz'] }} <sub>/ {{ $k['jed'] }}</sub></div>
-                <div class="plan-anchor-price">Bazna (sidrena) cijena: {{ $k['plan']['cijena_prikaz'] }}</div>
+                @if (! empty($k['plan']['godisnje_prikaz']))
+                    <div class="plan-yearly">Naplata godišnje: <strong>{{ $k['plan']['godisnje_prikaz'] }}</strong> / god <span class="gratis">2 mjeseca gratis</span></div>
+                @endif
+                <div class="plan-anchor-price">Bazna (sidrena) cijena: {{ $k['plan']['cijena_prikaz'] }} / mj@if (! empty($k['plan']['godisnje_prikaz'])), {{ $k['plan']['godisnje_prikaz'] }} / god @endif</div>
                 <div class="plan-desc">
                     {{ $k['opis'] }}
                     @if ($k['uklj'])<br><span class="plan-includes">{{ $k['uklj'] }}</span>@endif
@@ -1063,6 +1069,7 @@
             Bazna (sidrena) cijena je cijena usluge na dan 10. rujna 2026. (Zakon o zaštiti potrošača, čl. 7., NN 59/2026, od 17. 11. 2026.;
             Odluka o isticanju dodatne cijene, NN 101/2026 i NN 110/2026).
             Od tada cijene nismo mijenjali i ne provodimo akcije, pa je bazna cijena jednaka prikazanoj cijeni za svaki plan.
+            Plaćeni planovi naplaćuju se godišnje po cijeni 10 mjeseci (12 mjeseci korištenja) – to je redovna godišnja cijena, a ne vremenski ograničena akcija.
         </p>
 
         <p class="price-table-updated">
