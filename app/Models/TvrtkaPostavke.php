@@ -48,6 +48,7 @@ class TvrtkaPostavke extends Model
         'eracun_cert_lozinka' => 'encrypted',
         'eracun_aktivan'      => 'boolean',
         'eracun_demo'         => 'boolean',
+        'eracun_provjereno_at' => 'datetime',
         'zaliha_dozvoli_negativnu' => 'boolean',
         'racun_pocetni_broj'   => 'integer',
         'racun_pocetni_godina' => 'integer',

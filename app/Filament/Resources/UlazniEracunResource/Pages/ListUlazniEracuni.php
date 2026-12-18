@@ -40,6 +40,27 @@ class ListUlazniEracuni extends ListRecords
         $n->send();
     }
 
+    public function getSubheading(): ?string
+    {
+        $tvrtkaId = filament()->getTenant()->id;
+        if ((Cache::get('eracun-dohvat-'.$tvrtkaId)['stanje'] ?? '') === 'u_tijeku') {
+            return 'Provjera na FINA-i je u tijeku… osvježite stranicu za minutu-dvije.';
+        }
+
+        $p = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->first();
+        if (! $p?->eracun_provjereno_at) {
+            return 'FINA još nije provjerena. Automatska provjera je svako jutro u 07:00.';
+        }
+
+        $kad = 'Zadnja provjera na FINA-i: '.$p->eracun_provjereno_at->format('d.m.Y. \u H:i');
+        if ($p->eracun_provjera_greska) {
+            return $kad.' – neuspješna (FINA nije odgovorila). Automatska provjera je svako jutro u 07:00.';
+        }
+
+        return $kad.' – dohvaćeno računa: '.$p->eracun_provjera_ukupno.', novih: '.$p->eracun_provjera_novih
+            .' (zadnjih 90 dana). Automatska provjera je svako jutro u 07:00.';
+    }
+
     protected function getHeaderActions(): array
     {
         return [
