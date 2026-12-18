@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dobrodošlica u plačko.app</title>
+    <title>Dobrodošlica u placko.app</title>
 </head>
 <body style="margin:0;padding:0;background:#eef2f2;">
 {{-- Pretpregled u popisu poruka --}}
@@ -15,7 +15,7 @@
                 {{-- Zaglavlje --}}
                 <tr>
                     <td style="background:#2ba99b;background-image:linear-gradient(135deg,#1f8a7e 0%,#2ba99b 60%,#52d4b0 100%);padding:36px 32px 32px;font-family:Arial,Helvetica,sans-serif;" align="left">
-                        <img src="{{ url('/img/icon-192.png') }}" width="48" height="48" alt="plačko.app" style="display:block;border:0;border-radius:12px;margin:0 0 18px;">
+                        <img src="{{ url('/img/icon-192.png') }}" width="48" height="48" alt="placko.app" style="display:block;border:0;border-radius:12px;margin:0 0 18px;">
                         <p style="margin:0;color:#ffffff;font-size:26px;font-weight:800;line-height:1.25;">
                             {{ $ime ? 'Hej '.$ime.', dobrodošlica!' : 'Dobrodošlica!' }} 👋
                         </p>
@@ -50,7 +50,7 @@
                         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 30px;">
                             <tr>
                                 <td style="border-radius:10px;background:#2ba99b;">
-                                    <a href="{{ $urlAplikacije }}" style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">Otvori plačko.app &rarr;</a>
+                                    <a href="{{ $urlAplikacije }}" style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;">Otvori placko.app &rarr;</a>
                                 </td>
                             </tr>
                         </table>
@@ -68,13 +68,13 @@
                         </table>
 
                         <p style="margin:26px 0 6px;">Zapelo je negdje ili imaš ideju što bi ti olakšalo posao? Samo odgovori na ovaj mail, čitamo svaki.</p>
-                        <p style="margin:0 0 28px;">Sretno s poslom!<br><strong>Ekipa plačko.app</strong></p>
+                        <p style="margin:0 0 28px;">Sretno s poslom!<br><strong>Ekipa placko.app</strong></p>
                     </td>
                 </tr>
 
                 <tr>
                     <td style="background:#f7fafa;border-top:1px solid #e2ece9;padding:20px 32px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b7a86;line-height:1.7;" align="left">
-                        Ovaj mail je poslan jer je s ove adrese napravljen račun na <a href="{{ url('/') }}" style="color:#1f8a7e;">plačko.app</a>.
+                        Ovaj mail je poslan jer je s ove adrese napravljen račun na <a href="{{ url('/') }}" style="color:#1f8a7e;">placko.app</a>.
                         Ako ga nisi ti otvarao/la, javi nam se na <a href="mailto:{{ config('mail.kontakt') }}" style="color:#1f8a7e;">{{ config('mail.kontakt') }}</a>.
                     </td>
                 </tr>

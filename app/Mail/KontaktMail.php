@@ -16,12 +16,12 @@ class KontaktMail extends Mailable
     {
         return $this->zaAdmina
             ? new Envelope(
-                subject: '['.$this->poruka['tema'].(! empty($this->poruka['paket']) ? ': '.$this->poruka['paket'] : '').'] Upit s plačko.app — '.$this->poruka['ime'],
+                subject: '['.$this->poruka['tema'].(! empty($this->poruka['paket']) ? ': '.$this->poruka['paket'] : '').'] Upit s placko.app — '.$this->poruka['ime'],
                 replyTo: [new Address($this->poruka['email'], $this->poruka['ime'])],
             )
             : new Envelope(
-                subject: 'Primili smo tvoju poruku — plačko.app',
-                replyTo: [new Address(config('mail.kontakt'), 'plačko.app podrška')],
+                subject: 'Primili smo tvoju poruku — placko.app',
+                replyTo: [new Address(config('mail.kontakt'), 'placko.app podrška')],
             );
     }
 

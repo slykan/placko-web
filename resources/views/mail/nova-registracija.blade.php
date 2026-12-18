@@ -13,7 +13,7 @@
                 @include('mail.partials.header', ['tvrtka' => null])
                 <tr>
                     <td style="padding:32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#162433;line-height:1.7;">
-                        <p style="margin:0 0 16px;font-size:16px;"><strong>Novi korisnik u plačko.app</strong></p>
+                        <p style="margin:0 0 16px;font-size:16px;"><strong>Novi korisnik u placko.app</strong></p>
                         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:14px;">
                             <tr><td style="padding:3px 16px 3px 0;color:#5b6b78;">Ime</td><td style="padding:3px 0;"><strong>{{ $korisnik->name }}</strong></td></tr>
                             <tr><td style="padding:3px 16px 3px 0;color:#5b6b78;">E-mail</td><td style="padding:3px 0;"><a href="mailto:{{ $korisnik->email }}" style="color:#1f8a7e;">{{ $korisnik->email }}</a></td></tr>

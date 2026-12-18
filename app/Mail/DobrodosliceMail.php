@@ -16,8 +16,8 @@ class DobrodosliceMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Dobrodošlica u plačko.app 👋',
-            replyTo: [new Address(config('mail.kontakt'), 'plačko.app podrška')],
+            subject: 'Dobrodošlica u placko.app 👋',
+            replyTo: [new Address(config('mail.kontakt'), 'placko.app podrška')],
         );
     }
 
