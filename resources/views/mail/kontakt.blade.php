@@ -42,6 +42,15 @@
                             </table>
                         @else
                             <p style="margin:0 0 18px;">Bok {{ $p['ime'] }}, ovo je kopija poruke koju si nam poslao/la {{ $p['vrijeme'] }}:</p>
+                            @if (! empty($p['racun']))
+                                <p style="margin:0 0 10px;">Zaprimili smo tvoj upit za nadogradnju na <strong style="color:#1f8a7e;">{{ $p['paket'] }}</strong>. Javit ćemo ti se s ponudom i uputama za plaćanje. Račun će glasiti na:</p>
+                                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:14px;">
+                                    @foreach (array_filter($p['racun']) as $oznaka => $vrijednost)
+                                        <tr><td style="padding:3px 18px 3px 0;color:#5b6b78;">{{ $oznaka === 'Naziv' ? 'Naziv' : $oznaka }}</td><td style="padding:3px 0;">@if ($oznaka === 'Naziv')<strong>{{ $vrijednost }}</strong>@else{{ $vrijednost }}@endif</td></tr>
+                                    @endforeach
+                                </table>
+                                <p style="margin:0 0 10px;font-size:13px;color:#5b6b78;">Ako nešto nije točno, samo odgovori na ovaj mail.</p>
+                            @endif
                         @endif
 
                         <div style="background:#f7fafa;border:1px solid #e2ece9;border-left:4px solid #2ba99b;border-radius:10px;padding:18px 20px;margin:0 0 24px;font-size:14px;line-height:1.7;white-space:pre-wrap;">{{ $p['poruka'] }}</div>
