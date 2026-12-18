@@ -1040,7 +1040,7 @@
                 @if (! empty($k['plan']['godisnje_prikaz']))
                     <div class="plan-yearly">Naplata godišnje: <strong>{{ $k['plan']['godisnje_prikaz'] }}</strong> / god <span class="gratis">2 mjeseca gratis</span></div>
                 @endif
-                <div class="plan-anchor-price">Bazna (sidrena) cijena: {{ $k['plan']['cijena_prikaz'] }} / mj@if (! empty($k['plan']['godisnje_prikaz'])), {{ $k['plan']['godisnje_prikaz'] }} / god @endif</div>
+                <div class="plan-anchor-price">Bazna (sidrena) cijena: {{ $k['plan']['cijena_prikaz'] }}{{ ! empty($k['plan']['godisnje_prikaz']) ? ' / mj, '.$k['plan']['godisnje_prikaz'].' / god' : '' }}</div>
                 <div class="plan-desc">
                     {{ $k['opis'] }}
                     @if ($k['uklj'])<br><span class="plan-includes">{{ $k['uklj'] }}</span>@endif
