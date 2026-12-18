@@ -3,15 +3,42 @@
 namespace App\Filament\Resources\UlazniEracunResource\Pages;
 
 use App\Filament\Resources\UlazniEracunResource;
+use App\Mail\UlazniEracuniMail;
 use App\Models\TvrtkaPostavke;
+use App\Models\UlazniEracun;
 use App\Services\EracunService;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class ListUlazniEracuni extends ListRecords
 {
     protected static string $resource = UlazniEracunResource::class;
+
+    /** FINA zna odgovarati i 1–2 min, pa dohvat ide nakon odgovora (Cloudflare reže zahtjev na 100 s). */
+    public function mount(): void
+    {
+        parent::mount();
+
+        $kljuc = 'eracun-dohvat-'.filament()->getTenant()->id;
+        $rez = Cache::get($kljuc);
+        if (! $rez || ($rez['stanje'] ?? '') === 'u_tijeku') {
+            return;
+        }
+        Cache::forget($kljuc);
+
+        $n = Notification::make();
+        if ($rez['stanje'] === 'greska') {
+            $n->title('Greška pri dohvaćanju eRačuna')->body($rez['poruka'])->danger();
+        } else {
+            $n->title('eRačuni dohvaćeni')->body('Pronađeno: '.$rez['ukupno'].', novih: '.$rez['novi'])->success();
+        }
+        $n->send();
+    }
 
     protected function getHeaderActions(): array
     {
@@ -22,25 +49,52 @@ class ListUlazniEracuni extends ListRecords
                 ->color('info')
                 ->requiresConfirmation()
                 ->modalHeading('Dohvati primljene eRačune')
-                ->modalDescription('Provjeriti FINA servis za nove primljene eRačune?')
+                ->modalDescription('Provjeriti FINA servis za nove primljene eRačune? FINA zna odgovarati 1–2 minute, provjera ide u pozadini.')
                 ->action(function () {
-                    $postavke = TvrtkaPostavke::where('tvrtka_id', filament()->getTenant()->id)->first();
+                    $tvrtka = filament()->getTenant();
+                    $kljuc = 'eracun-dohvat-'.$tvrtka->id;
 
-                    try {
-                        $rezultat = EracunService::dohvatiPrimljene($postavke);
+                    if ((Cache::get($kljuc)['stanje'] ?? '') === 'u_tijeku') {
+                        Notification::make()->title('Provjera je već u tijeku')
+                            ->body('Osvježite stranicu za minutu-dvije.')->info()->send();
 
-                        Notification::make()
-                            ->title('eRačuni dohvaćeni')
-                            ->body('Pronađeno: ' . $rezultat['ukupno'] . ', novih: ' . $rezultat['novi'])
-                            ->success()
-                            ->send();
-                    } catch (\Throwable $e) {
-                        Notification::make()
-                            ->title('Greška pri dohvaćanju eRačuna')
-                            ->body($e->getMessage())
-                            ->danger()
-                            ->send();
+                        return;
                     }
+
+                    $postavke = TvrtkaPostavke::where('tvrtka_id', $tvrtka->id)->first();
+                    $email = auth()->user()?->email;
+                    $link = UlazniEracunResource::getUrl('index', tenant: $tvrtka);
+                    Cache::put($kljuc, ['stanje' => 'u_tijeku'], now()->addMinutes(10));
+
+                    dispatch(function () use ($postavke, $kljuc, $email, $link) {
+                        set_time_limit(0);
+                        $tvrtka = $postavke->tvrtka;
+                        $zadnjiId = (int) UlazniEracun::where('tvrtka_id', $tvrtka->id)->max('id');
+                        try {
+                            $rez = EracunService::dohvatiPrimljene($postavke);
+                        } catch (Throwable $e) {
+                            Log::warning("eRačun ručni dohvat ({$tvrtka->naziv}): ".$e->getMessage());
+                            Cache::put($kljuc, ['stanje' => 'greska', 'poruka' => $e->getMessage()], now()->addHour());
+
+                            return;
+                        }
+                        Cache::put($kljuc, ['stanje' => 'gotovo'] + $rez, now()->addHour());
+
+                        if ($rez['novi'] > 0 && $email) {
+                            $novi = UlazniEracun::where('tvrtka_id', $tvrtka->id)->where('id', '>', $zadnjiId)->orderBy('id')->get();
+                            try {
+                                Mail::to($email)->send(new UlazniEracuniMail($tvrtka, $novi, $link));
+                            } catch (Throwable $e) {
+                                Log::error('eRačun ručni dohvat: mail nije poslan: '.$e->getMessage());
+                            }
+                        }
+                    })->afterResponse();
+
+                    Notification::make()
+                        ->title('Provjera pokrenuta')
+                        ->body('FINA odgovara sporo (1–2 min). Osvježite stranicu za minutu-dvije; za nove eRačune stiže i mail.')
+                        ->info()
+                        ->send();
                 }),
         ];
     }

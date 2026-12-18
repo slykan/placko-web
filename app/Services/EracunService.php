@@ -215,6 +215,7 @@ class EracunService
         }
 
         $listResponse = Http::withHeaders(['Content-Type' => 'application/json'])
+            ->timeout(180)
             ->post($base . '/getInvoiceListB2BRestCall', $listTijelo);
 
         if ($listResponse->failed()) {
@@ -254,6 +255,7 @@ class EracunService
             }
 
             $detaljResponse = Http::withHeaders(['Content-Type' => 'application/json'])
+                ->timeout(120)
                 ->post($base . '/getInvoiceB2BRestCall', $detaljTijelo);
 
             $detalj = $detaljResponse->ok() ? ($detaljResponse->json() ?? []) : [];
