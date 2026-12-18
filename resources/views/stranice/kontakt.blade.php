@@ -140,7 +140,7 @@
                     @if ($tvrtkeRacun->count() > 1)
                         <div class="polje" style="margin-bottom:12px;">
                             <label for="r_tvrtka">Popuni iz moje tvrtke</label>
-                            <select id="r_tvrtka" data-tvrtke='@json($tvrtkeRacun->map->only(['naziv', 'oib', 'adresa', 'po_broj', 'mjesto'])->values())'>
+                            <select id="r_tvrtka" data-tvrtke="{{ $tvrtkeRacun->map->only(['naziv', 'oib', 'adresa', 'po_broj', 'mjesto'])->values()->toJson() }}">
                                 @foreach ($tvrtkeRacun as $i => $t)
                                     <option value="{{ $i }}">{{ $t->naziv }}{{ $t->oib ? ' (OIB '.$t->oib.')' : '' }}</option>
                                 @endforeach
