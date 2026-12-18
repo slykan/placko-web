@@ -12,6 +12,9 @@
     $odabranaTema = old('tema', array_key_exists((string) request('tema'), $teme) ? request('tema')
         : (in_array(request('paket'), array_column($paketi, 'naziv'), true) ? 'nadogradnja' : null));
     $turnstile = config('services.turnstile.key') && ! app()->environment('local', 'testing');
+    // Podaci za račun: prijavljenom korisniku iz njegove (prve) tvrtke
+    $tvrtkeRacun = $korisnik ? $korisnik->tvrtke()->orderBy('naziv')->get(['tvrtke.id', 'naziv', 'oib', 'adresa', 'po_broj', 'mjesto']) : collect();
+    $tvrtkaRacun = $tvrtkeRacun->first();
 @endphp
 
 @section('content')
@@ -54,6 +57,14 @@
         .info li + li { margin-top: 6px; }
         .paketi-blok { margin: -4px 0 20px; padding: 16px; border-radius: 14px; background: var(--bg); border: 1px dashed rgba(43,169,155,.35); }
         .paketi-blok[hidden] { display: none; }
+        .racun-podaci { margin-top: 18px; padding-top: 16px; border-top: 1px dashed rgba(43,169,155,.35); }
+        .racun-podaci .racun-uvod { font-size: .85rem; color: var(--muted); margin: -4px 0 12px; }
+        .racun-mreza { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; }
+        .racun-mreza > div { grid-column: span 3; }
+        .racun-mreza > .s6 { grid-column: span 6; }
+        .racun-mreza > .s2 { grid-column: span 2; }
+        .racun-mreza > .s4 { grid-column: span 4; }
+        @media (max-width: 560px) { .racun-mreza > div, .racun-mreza > .s2, .racun-mreza > .s4 { grid-column: span 6; } }
         .tool .paketi-naslov { margin-bottom: 10px; }
         .paketi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
         .tool .paket { margin: 0; }
@@ -121,6 +132,54 @@
                     @endforeach
                 </div>
                 @error('paket')<p class="greska">{{ $message }}</p>@enderror
+
+                {{-- Na koga glasi račun (samo uz nadogradnju) --}}
+                <div class="racun-podaci">
+                    <label class="paketi-naslov">Na koga glasi račun?</label>
+                    <p class="racun-uvod">Naplata je godišnja (12 mjeseci po cijeni 10). Račun ti šaljemo e-mailom.</p>
+                    @if ($tvrtkeRacun->count() > 1)
+                        <div class="polje" style="margin-bottom:12px;">
+                            <label for="r_tvrtka">Popuni iz moje tvrtke</label>
+                            <select id="r_tvrtka" data-tvrtke='@json($tvrtkeRacun->map->only(['naziv', 'oib', 'adresa', 'po_broj', 'mjesto'])->values())'>
+                                @foreach ($tvrtkeRacun as $i => $t)
+                                    <option value="{{ $i }}">{{ $t->naziv }}{{ $t->oib ? ' (OIB '.$t->oib.')' : '' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
+                    <div class="racun-mreza">
+                        <div class="s6">
+                            <label for="r_naziv">Naziv tvrtke ili obrta</label>
+                            <input type="text" id="r_naziv" name="r_naziv" value="{{ old('r_naziv', $tvrtkaRacun?->naziv) }}" maxlength="150" autocomplete="organization" data-racun>
+                            @error('r_naziv')<p class="greska">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="r_oib">OIB</label>
+                            <input type="text" id="r_oib" name="r_oib" value="{{ old('r_oib', $tvrtkaRacun?->oib) }}" maxlength="11" inputmode="numeric" pattern="\d{11}" title="OIB ima 11 znamenki" data-racun>
+                            @error('r_oib')<p class="greska">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="r_email">E-mail za račun <small style="font-weight:400;color:var(--muted);">(ako je drugi)</small></label>
+                            <input type="email" id="r_email" name="r_email" value="{{ old('r_email') }}" maxlength="191" autocomplete="off">
+                            @error('r_email')<p class="greska">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="s6">
+                            <label for="r_adresa">Ulica i kućni broj</label>
+                            <input type="text" id="r_adresa" name="r_adresa" value="{{ old('r_adresa', $tvrtkaRacun?->adresa) }}" maxlength="150" autocomplete="street-address" data-racun>
+                            @error('r_adresa')<p class="greska">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="s2">
+                            <label for="r_po_broj">Poštanski broj</label>
+                            <input type="text" id="r_po_broj" name="r_po_broj" value="{{ old('r_po_broj', $tvrtkaRacun?->po_broj) }}" maxlength="10" inputmode="numeric" autocomplete="postal-code" data-racun>
+                            @error('r_po_broj')<p class="greska">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="s4">
+                            <label for="r_mjesto">Mjesto</label>
+                            <input type="text" id="r_mjesto" name="r_mjesto" value="{{ old('r_mjesto', $tvrtkaRacun?->mjesto) }}" maxlength="100" autocomplete="address-level2" data-racun>
+                            @error('r_mjesto')<p class="greska">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                </div>
             </div>
             @error('tema')<p class="greska" style="margin:-8px 0 14px;">{{ $message }}</p>@enderror
 
@@ -202,10 +261,20 @@
         // Paketi se pokazuju samo uz temu "Nadogradnja računa"; kod druge teme odabir paketa se poništi.
         (() => {
             const blok = document.getElementById('paketi');
+            // Podaci za račun obavezni su samo uz nadogradnju
+            const racun = (da) => blok.querySelectorAll('[data-racun]').forEach((i) => { i.required = da; });
+            racun(! blok.hidden);
+            // Više tvrtki: odabir popuni polja računa
+            const izbor = document.getElementById('r_tvrtka');
+            if (izbor) izbor.addEventListener('change', () => {
+                const t = JSON.parse(izbor.dataset.tvrtke)[izbor.value] || {};
+                for (const k of ['naziv', 'oib', 'adresa', 'po_broj', 'mjesto']) document.getElementById('r_' + k).value = t[k] || '';
+            });
             document.querySelectorAll('input[name="tema"]').forEach((r) => r.addEventListener('change', () => {
                 const nadogradnja = r.checked && r.value === 'nadogradnja';
                 blok.hidden = ! nadogradnja;
-                if (! nadogradnja) blok.querySelectorAll('input').forEach((p) => { p.checked = false; });
+                racun(nadogradnja);
+                if (! nadogradnja) blok.querySelectorAll('input[type=radio]').forEach((p) => { p.checked = false; });
             }));
         })();
     </script>

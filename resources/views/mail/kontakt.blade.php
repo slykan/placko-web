@@ -34,6 +34,9 @@
                                 @if (! empty($p['paket']))
                                     <tr><td style="padding:3px 18px 3px 0;color:#5b6b78;">Paket</td><td style="padding:3px 0;"><strong style="color:#1f8a7e;">{{ $p['paket'] }}</strong></td></tr>
                                 @endif
+                                @foreach (array_filter($p['racun'] ?? []) as $oznaka => $vrijednost)
+                                    <tr><td style="padding:3px 18px 3px 0;color:#5b6b78;">{{ $oznaka === 'Naziv' ? 'Račun na' : $oznaka }}</td><td style="padding:3px 0;">@if ($oznaka === 'Naziv')<strong>{{ $vrijednost }}</strong>@else{{ $vrijednost }}@endif</td></tr>
+                                @endforeach
                                 <tr><td style="padding:3px 18px 3px 0;color:#5b6b78;">Prijavljen</td><td style="padding:3px 0;">{{ $p['korisnik'] ? 'da, korisnik #'.$p['korisnik']['id'].' ('.$p['korisnik']['email'].')' : 'ne' }}</td></tr>
                                 <tr><td style="padding:3px 18px 3px 0;color:#5b6b78;">Vrijeme</td><td style="padding:3px 0;">{{ $p['vrijeme'] }}</td></tr>
                             </table>

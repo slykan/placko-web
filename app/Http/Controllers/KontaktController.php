@@ -38,6 +38,17 @@ class KontaktController extends Controller
             'paket' => ['nullable', 'required_if:tema,nadogradnja', Rule::in(array_column(config('cjenik.planovi'), 'naziv'))],
             'privatnost' => ['accepted'],
             'kopija' => ['nullable', 'boolean'],
+            // Na koga glasi račun (samo uz nadogradnju)
+            'r_naziv' => ['nullable', 'required_if:tema,nadogradnja', 'string', 'max:150'],
+            'r_oib' => ['nullable', 'required_if:tema,nadogradnja', 'digits:11', function ($a, $v, $fail) {
+                if ($v !== null && ! self::ispravanOib((string) $v)) {
+                    $fail('OIB nije ispravan (kontrolna znamenka).');
+                }
+            }],
+            'r_adresa' => ['nullable', 'required_if:tema,nadogradnja', 'string', 'max:150'],
+            'r_po_broj' => ['nullable', 'required_if:tema,nadogradnja', 'string', 'max:10'],
+            'r_mjesto' => ['nullable', 'required_if:tema,nadogradnja', 'string', 'max:100'],
+            'r_email' => ['nullable', 'email:rfc', 'max:191'],
         ], [
             'ime.required' => 'Upiši ime.',
             'email.required' => 'Upiši e-mail adresu na koju ti odgovaramo.',
@@ -49,6 +60,13 @@ class KontaktController extends Controller
             'paket.required_if' => 'Odaberi paket koji te zanima.',
             'paket.in' => 'Odaberi paket koji te zanima.',
             'privatnost.accepted' => 'Za slanje je potrebna privola za obradu podataka.',
+            'r_naziv.required_if' => 'Upiši naziv tvrtke ili obrta na koji glasi račun.',
+            'r_oib.required_if' => 'Upiši OIB.',
+            'r_oib.digits' => 'OIB ima 11 znamenki.',
+            'r_adresa.required_if' => 'Upiši adresu.',
+            'r_po_broj.required_if' => 'Upiši poštanski broj.',
+            'r_mjesto.required_if' => 'Upiši mjesto.',
+            'r_email.email' => 'E-mail za račun nije ispravan.',
         ]);
 
         $this->provjeriTurnstile($request);
@@ -60,6 +78,13 @@ class KontaktController extends Controller
             // Paket samo uz nadogradnju (inače bi ostao od ranijeg odabira bez JS-a)
             'paket' => $d['tema'] === 'nadogradnja' ? ($d['paket'] ?? null) : null,
             'poruka' => $d['poruka'],
+            'racun' => $d['tema'] === 'nadogradnja' ? [
+                'Naziv' => $d['r_naziv'] ?? null,
+                'OIB' => $d['r_oib'] ?? null,
+                'Adresa' => trim(($d['r_adresa'] ?? '').', '.($d['r_po_broj'] ?? '').' '.($d['r_mjesto'] ?? ''), ', '),
+                'E-mail za račun' => $d['r_email'] ?? null,
+                'Naplata' => 'godišnje (12 mj. po cijeni 10)',
+            ] : null,
             'korisnik' => $request->user()?->only(['id', 'email']),
             'vrijeme' => now()->timezone(config('app.timezone'))->format('d.m.Y. H:i'),
         ];
@@ -81,6 +106,22 @@ class KontaktController extends Controller
         }
 
         return redirect()->route('stranica.kontakt')->with('kontakt_poslano', true);
+    }
+
+    /** OIB: ISO 7064, MOD 11,10. */
+    public static function ispravanOib(string $oib): bool
+    {
+        if (! preg_match('/^\d{11}$/', $oib)) {
+            return false;
+        }
+        $a = 10;
+        for ($i = 0; $i < 10; $i++) {
+            $a = ($a + (int) $oib[$i]) % 10;
+            $a = ($a === 0 ? 10 : $a) * 2 % 11;
+        }
+        $k = 11 - $a;
+
+        return ($k === 10 ? 0 : $k) === (int) $oib[10];
     }
 
     private function provjeriTurnstile(Request $request): void
