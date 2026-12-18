@@ -49,6 +49,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('partials.puls'))
             // Reklama na dnu stranice samo za Starter paket (Pro/Business bez reklama)
             ->renderHook(PanelsRenderHook::PAGE_END, fn () => view('partials.reklama-app'))
+            // Paket korisnika + gumb Nadogradi u gornjoj traci
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => view('partials.paket-oznaka'))
             // Zvono s novostima (objave kategorije "novosti") lijevo od korisničkog izbornika
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Blade::render('@livewire(\'novosti-zvono\')'))
             ->tenant(Tvrtka::class, slugAttribute: 'id')
