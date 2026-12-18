@@ -186,7 +186,7 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::goBack);
         }
-        if (!handleGoogleReturn(getIntent()) && !handlePush(getIntent())) {
+        if (!handleGoogleReturn(getIntent()) && !handlePush(getIntent()) && !handleAppLink(getIntent())) {
             if (state == null || web.restoreState(state) == null) web.loadUrl(NavigationPolicy.HOME);
         }
     }
@@ -195,7 +195,16 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if (!handleGoogleReturn(intent)) handlePush(intent);
+        if (!handleGoogleReturn(intent) && !handlePush(intent)) handleAppLink(intent);
+    }
+    /** App Link iz maila ili preglednika (https://placko.app/...): otvori tu stranicu u aplikaciji. */
+    private boolean handleAppLink(Intent intent) {
+        Uri uri = intent.getData();
+        if (uri == null || !"https".equals(uri.getScheme())) return false;
+        intent.setData(null);
+        String url = uri.toString();
+        web.loadUrl(NavigationPolicy.isInternal(url) ? url : NavigationPolicy.HOME);
+        return true;
     }
     /** Klik na push obavijest: otvara poveznicu iz obavijesti, samo unutar placko.app. */
     private boolean handlePush(Intent intent) {

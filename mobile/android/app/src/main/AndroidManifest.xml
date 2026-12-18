@@ -28,6 +28,17 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="placko" android:host="auth" android:path="/google" />
             </intent-filter>
+            <!-- Android App Links: linkovi iz maila na placko.app otvaraju aplikaciju (assetlinks.json na serveru).
+                 Samo aplikacija, novosti i upute; /auth (Google prijava) i portal za klijente ostaju u pregledniku. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="placko.app" />
+                <data android:pathPrefix="/admin" />
+                <data android:pathPrefix="/novosti" />
+                <data android:pathPrefix="/upute" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

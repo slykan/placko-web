@@ -1,0 +1,15 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.placko.mobile",
+      "sha256_cert_fingerprints": [
+        "19:9E:09:A4:5C:8C:E1:1A:D2:32:A6:02:13:AA:4D:32:38:70:5B:8D:6D:EC:DF:96:0D:BB:2A:86:7F:31:D7:9A",
+        "25:BB:20:C6:EB:C4:8A:D6:4F:B5:56:5D:BE:40:6C:19:E8:B4:37:BD:F7:47:A4:A9:B0:3A:31:AD:E9:DA:8D:66",
+        "D3:51:70:69:9B:66:27:3C:7A:DA:41:CA:82:BE:B8:32:61:56:8C:E1:F8:31:8B:6C:43:59:A7:4B:EF:27:67:6E",
+        "B8:C8:E4:29:49:4D:C3:22:2A:02:C5:C0:5A:8C:37:62:42:7F:8C:CD:55:64:BB:1D:F3:5A:64:8D:E5:FC:5C:4E"
+      ]
+    }
+  }
+]
