@@ -611,6 +611,27 @@
         @@media (max-width: 860px) { .brojke-inner { grid-template-columns: 1fr; max-width: 440px; } .brojke { padding: 64px 6%; } }
 
 
+        /* ── PARTNERI (ON-CLICK + AgroLog, kao na agro-log.app) ── */
+        .partneri { padding: 72px 6%; background: var(--bg); }
+        .partneri-inner { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+        .partner {
+            background: var(--white); border: 1px solid var(--border); border-radius: 22px; padding: 32px;
+            display: flex; flex-direction: column; gap: 18px; box-shadow: 0 2px 16px rgba(43,169,155,.08);
+            transition: transform .25s, box-shadow .25s;
+        }
+        .partner:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(43,169,155,.16); }
+        .partner img { height: 38px; width: auto; align-self: flex-start; }
+        .partner h3 { font-size: 1.15rem; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+        .partner p { font-size: .95rem; color: var(--muted); line-height: 1.6; }
+        .partner ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+        .partner li { font-size: .8rem; font-weight: 700; color: var(--pd); background: var(--pl); border-radius: 999px; padding: 4px 12px; }
+        .partner .btn-partner {
+            margin-top: auto; align-self: flex-start; padding: 11px 22px; border-radius: 12px; font-weight: 800; font-size: 15px;
+            background: var(--text); color: #fff; transition: background .2s;
+        }
+        .partner .btn-partner:hover { background: #0b1520; }
+        @@media (max-width: 860px) { .partneri-inner { grid-template-columns: 1fr; max-width: 520px; } .partneri { padding: 56px 6%; } }
+
         /* ── FINAL CTA ──────────────────────────────────── */
         .cta-section { background: var(--bg); }
         .cta-card {
@@ -1127,6 +1148,36 @@
 })();
 </script>
 @endif
+
+<!-- ══ PARTNERI: ON-CLICK (izrada stranica i aplikacija) + AgroLog ══ -->
+<section class="partneri" aria-label="Iz iste radionice">
+    <div class="section-inner">
+        <div class="section-header center">
+            <span class="section-tag">Iz iste radionice</span>
+            <h2 class="section-title">Trebate web stranicu ili aplikaciju?</h2>
+        </div>
+        <div class="partneri-inner">
+            <div class="partner">
+                <img src="/img/partneri/on-click.png" alt="ON-CLICK IT Solutions" width="133" height="38" loading="lazy">
+                <div>
+                    <h3>Izrada web stranica i aplikacija</h3>
+                    <p>ON-CLICK izrađuje internet stranice, web trgovine i mobilne aplikacije za Android i iPhone. Tim koji stoji iza plačko.app i AgroLoga.</p>
+                </div>
+                <ul><li>Web stranice</li><li>Web trgovine</li><li>Mobilne aplikacije</li><li>Hosting i održavanje</li></ul>
+                <a href="https://on-click.hr" target="_blank" rel="noopener" class="btn-partner">Pogledaj ON-CLICK →</a>
+            </div>
+            <div class="partner">
+                <img src="/img/partneri/agro-log.png" alt="AgroLog" width="173" height="38" loading="lazy">
+                <div>
+                    <h3>Vodite OPG? Evidencija na jednom mjestu.</h3>
+                    <p>AgroLog je besplatna aplikacija za evidenciju prskanja, gnojidbe, radova i troškova na parcelama, s ARKOD kartom i izvještajima.</p>
+                </div>
+                <ul><li>Evidencija prskanja</li><li>ARKOD parcele</li><li>Troškovi</li></ul>
+                <a href="https://agro-log.app" target="_blank" rel="noopener" class="btn-partner">Isprobaj AgroLog →</a>
+            </div>
+        </div>
+    </div>
+</section>
 
 <!-- ══ FINAL CTA ═══════════════════════════════════════ -->
 <section class="cta-section">
