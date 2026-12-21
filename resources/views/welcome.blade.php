@@ -238,7 +238,7 @@
         }
         .btn-ghost:hover { border-color: var(--p); color: var(--p); transform: translateY(-2px); }
 
-        /* Mobilne aplikacije: Android = izravno preuzimanje APK-a (public/preuzimanje/placko.apk, nije u gitu, diže se ručno), iPhone još uskoro. Bez službenih Google Play / App Store oznaka. */
+        /* Mobilne aplikacije: Android = Google Play (app.placko.mobile), iPhone još uskoro. Bez službenih Google Play / App Store oznaka. */
         .hero-apps { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 48px; }
         .hero-app {
             display: inline-flex; align-items: center; gap: 10px; text-align: left;
@@ -798,14 +798,13 @@
     </div>
 
     <div class="hero-apps">
-        {{-- ?v= = vrijeme izmjene APK-a: Cloudflare ga drži u predmemoriji, nova datoteka mora imati novu adresu --}}
-        <a class="hero-app" href="/preuzimanje/placko.apk?v={{ @filemtime(public_path('preuzimanje/placko.apk')) ?: 1 }}" download="Placko.apk" title="Aplikacija za Android: preuzmi APK (instalacija izvan Google Playa)">
+        <a class="hero-app" href="https://play.google.com/store/apps/details?id=app.placko.mobile" target="_blank" rel="noopener" title="Aplikacija za Android: preuzmi s Google Playa">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 9.5h9.6c.4 0 .7.3.7.7v6.6c0 .6-.5 1.1-1.1 1.1h-.8v2.4a1 1 0 01-2 0v-2.4h-3.2v2.4a1 1 0 01-2 0v-2.4h-.8c-.6 0-1.1-.5-1.1-1.1v-6.6c0-.4.3-.7.7-.7zM4.6 9.6a1 1 0 011 1v4.6a1 1 0 01-2 0v-4.6a1 1 0 011-1zm14.8 0a1 1 0 011 1v4.6a1 1 0 01-2 0v-4.6a1 1 0 011-1zM8.6 4.2l-.9-1.5a.3.3 0 01.5-.3l.9 1.6A6 6 0 0112 3.4c1 0 2 .2 2.9.6l.9-1.6a.3.3 0 01.5.3l-.9 1.5A5 5 0 0117.6 8.7H6.4a5 5 0 012.2-4.5zM10 6.3a.6.6 0 100 1.2.6.6 0 000-1.2zm4 0a.6.6 0 100 1.2.6.6 0 000-1.2z"/></svg>
             <span>
                 <span class="hero-app-mali">Aplikacija za</span>
                 <span class="hero-app-ime">Android</span>
             </span>
-            <span class="hero-app-preuzmi">Preuzmi APK</span>
+            <span class="hero-app-preuzmi">Google Play</span>
         </a>
         <span class="hero-app" title="Aplikacija za iPhone: uskoro">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path stroke-linecap="round" d="M10.5 5h3M11 18.5h2"/></svg>

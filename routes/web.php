@@ -8,6 +8,9 @@ use App\Http\Controllers\MojiNaloziController;
 use App\Http\Controllers\PonudaPrihvatiController;
 use Illuminate\Support\Facades\Route;
 
+// Android aplikacija je na Google Playu; stari link na APK vodi tamo.
+Route::redirect('/preuzimanje/placko.apk', 'https://play.google.com/store/apps/details?id=app.placko.mobile', 301);
+
 Route::get('/', function () {
     // Brojke za naslovnicu: stvarno stanje iz baze, zaokruženo naniže (prikaz "N+"), osvježava se svaki sat.
     // Ako baza nije dostupna, naslovnica se svejedno prikaže, samo bez brojki.

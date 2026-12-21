@@ -12,7 +12,11 @@
     <li>Odaberi <strong>Dodaj na početni zaslon</strong> i potvrdi s <strong>Dodaj</strong>.</li>
 </ol>
 
-<h2>Android (Chrome)</h2>
+<h2>Android</h2>
+<p>
+    Za Android postoji aplikacija na Google Playu: <a href="https://play.google.com/store/apps/details?id=app.placko.mobile" target="_blank" rel="noopener" style="color:var(--p);font-weight:700;">Plačko na Google Playu</a>.
+    Donosi i obavijesti o novostima. Ako je ne želiš instalirati, plačko.app možeš dodati i kroz Chrome:
+</p>
 <ol>
     <li>Otvori <strong>placko.app</strong> u Chromeu i prijavi se.</li>
     <li>Chrome će često sam ponuditi <strong>Instaliraj aplikaciju</strong>. Ako ne, dodirni izbornik (tri točkice) gore desno.</li>
