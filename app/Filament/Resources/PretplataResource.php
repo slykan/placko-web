@@ -254,6 +254,15 @@ class PretplataResource extends Resource
                 SelectFilter::make('period')
                     ->label('Period')
                     ->options(Pretplata::periodi()),
+
+                // s kartica na nadzornoj ploči (isti uvjeti kao PretplateStatsWidget)
+                Tables\Filters\Filter::make('istice')
+                    ->label('Ističu za 30 dana')
+                    ->query(fn (Builder $query) => $query->where('status', 'aktivna')->whereDate('datum_isteka', '<=', now()->addDays(30))),
+
+                Tables\Filters\Filter::make('neaktivne_istekle')
+                    ->label('Neaktivne i istekle')
+                    ->query(fn (Builder $query) => $query->whereIn('status', ['neaktivna', 'istekla'])),
             ])
             ->actions([
                 Tables\Actions\Action::make('renew')

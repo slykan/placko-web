@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\PretplataResource;
 use App\Models\Pretplata;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -28,17 +29,20 @@ class PretplateStatsWidget extends BaseWidget
             Stat::make('Aktivne pretplate', $aktivne)
                 ->description(number_format($iznosAktivne, 2, ',', '.') . ' € / period')
                 ->descriptionIcon('heroicon-o-arrow-path')
-                ->color('success'),
+                ->color('success')
+                ->url(PretplataResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'aktivna']]])),
 
             Stat::make('Ističu za 30 dana', $uskoro)
                 ->description('Potrebna obnova')
                 ->descriptionIcon('heroicon-o-exclamation-triangle')
-                ->color($uskoro > 0 ? 'warning' : 'gray'),
+                ->color($uskoro > 0 ? 'warning' : 'gray')
+                ->url(PretplataResource::getUrl('index', ['tableFilters' => ['istice' => ['isActive' => true]]])),
 
             Stat::make('Neaktivne / Istekle', $neaktivne + $istekle)
                 ->description("{$neaktivne} neaktivnih · {$istekle} isteklih")
                 ->descriptionIcon('heroicon-o-x-circle')
-                ->color('gray'),
+                ->color('gray')
+                ->url(PretplataResource::getUrl('index', ['tableFilters' => ['neaktivne_istekle' => ['isActive' => true]]])),
         ];
     }
 }

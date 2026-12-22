@@ -523,15 +523,15 @@ class RacunResource extends Resource
 
                 Filter::make('placeni')
                     ->label('Plaćeni')
-                    ->query(fn (Builder $q) => $q->whereNotNull('placen_at')),
+                    ->query(fn (Builder $query) => $query->whereNotNull('placen_at')),
 
                 Filter::make('naplata_neprijavljena')
                     ->label('eRačun: naplata nije prijavljena')
-                    ->query(fn (Builder $q) => $q->whereNotNull('poslan_eracun_at')->whereNotNull('placen_at')->whereNull('naplata_prijavljena_at')),
+                    ->query(fn (Builder $query) => $query->whereNotNull('poslan_eracun_at')->whereNotNull('placen_at')->whereNull('naplata_prijavljena_at')),
 
                 Filter::make('neplaceni')
                     ->label('Neplaćeni')
-                    ->query(fn (Builder $q) => $q->whereNull('placen_at')),
+                    ->query(fn (Builder $query) => $query->whereNull('placen_at')),
 
                 Tables\Filters\SelectFilter::make('godina')
                     ->label('Godina')
