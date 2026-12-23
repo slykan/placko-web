@@ -16,7 +16,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: app.placko.mobile
       vars:
-        APP_STORE_APPLE_ID: 0   # TODO: Apple ID aplikacije iz App Store Connecta
+        APP_STORE_APPLE_ID: 6851019196
     triggering:
       events: []        # samo ručno pokretanje
     scripts:
