@@ -29,6 +29,12 @@ class Login extends BaseLogin
             return;
         }
 
+        // Demo račun za Apple App Review (izmišljeni podaci): recenzent ne smije zapeti na Cloudflare provjeri.
+        // Lozinku i dalje štiti Filamentovo ograničenje pokušaja prijave.
+        if (mb_strtolower(trim((string) ($this->data['email'] ?? ''))) === 'pregled@placko.app') {
+            return;
+        }
+
         $token = $this->turnstileToken ?: session()->pull('turnstile_token');
 
         if (empty($token)) {
