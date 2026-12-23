@@ -111,6 +111,10 @@ Route::prefix('moji-nalozi/{token}')->name('moji-nalozi.')->middleware('throttle
     Route::post('/putni/{putni}', [\App\Http\Controllers\MojiPutniController::class, 'spremi'])->whereNumber('putni')->name('putni.spremi');
 });
 
+Route::get('/auth/apple', [\App\Http\Controllers\Auth\AppleController::class, 'redirect'])->name('apple.redirect');
+Route::post('/auth/apple/callback', [\App\Http\Controllers\Auth\AppleController::class, 'callback'])->name('apple.callback');
+Route::post('/auth/apple/native', [\App\Http\Controllers\Auth\AppleController::class, 'native'])->middleware('throttle:10,1')->name('apple.native');
+Route::post('/auth/apple/obavijesti', [\App\Http\Controllers\Auth\AppleController::class, 'obavijesti'])->middleware('throttle:60,1');
 Route::get('/auth/google',[GoogleController::class, 'redirect'])->name('google.redirect');
 Route::get('/auth/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
 

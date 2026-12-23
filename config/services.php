@@ -48,6 +48,15 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    // Sign in with Apple (web: Services ID, iOS aplikacija: bundle ID). Ključ .p8 izvan gita.
+    'apple' => [
+        'client_id' => env('APPLE_CLIENT_ID'),
+        'bundle_id' => env('APPLE_BUNDLE_ID', 'app.placko.mobile'),
+        'team_id' => env('APPLE_TEAM_ID'),
+        'key_id' => env('APPLE_KEY_ID'),
+        'key_path' => env('APPLE_KEY_PATH', storage_path('app/private/apple-signin.p8')),
+    ],
+
     'firebase' => [
         'project_id' => $firebaseProjectId,
         'credentials' => $firebaseCredentials,

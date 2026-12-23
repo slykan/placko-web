@@ -80,6 +80,14 @@ class MobilePush
                     'data' => ['user_id' => (string) $device->user_id, 'naslov' => Str::limit($title, 100),
                         'tekst' => Str::limit(strip_tags($body), 350), 'url' => $url],
                     'android' => ['priority' => 'high', 'ttl' => '86400s'],
+                    // iPhone ne prikazuje data-only poruke: Apple dobije i vidljivu obavijest (Android je ignorira)
+                    'apns' => [
+                        'headers' => ['apns-priority' => '10', 'apns-expiration' => (string) (time() + 86400)],
+                        'payload' => ['aps' => [
+                            'alert' => ['title' => Str::limit($title, 100), 'body' => Str::limit(strip_tags($body), 350)],
+                            'sound' => 'default',
+                        ]],
+                    ],
                 ]]);
             $unregistered = collect($response->json('error.details', []))->contains(
                 fn ($detail) => ($detail['@type'] ?? '') === 'type.googleapis.com/google.firebase.fcm.v1.FcmError'

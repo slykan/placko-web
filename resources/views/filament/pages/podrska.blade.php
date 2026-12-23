@@ -41,6 +41,7 @@
                 Starter paket uključuje račune, ponude, fiskalizaciju i skladište za jednu tvrtku, ali ne i radne naloge ni podršku. Odgovore na najčešća
                 pitanja potražite u uputama iznad i u <a href="/novosti?kategorija=vodic" target="_blank" style="color:#2ba99b; font-weight:600;">vodičima</a>.
             </p>
+            @unless (\App\Support\Aplikacija::ios())   {{-- iPhone: bez cijena i nadogradnje (App Store 3.1.1) --}}
             <p style="color:#374151; margin-bottom:1rem; line-height:1.7;">
                 Podrška e-mailom i rad s više tvrtki dostupni su u paketu <strong>Pro</strong> (4,99 €/mj), a prioritetna podrška
                 i zahtjevi za nadogradnju u paketu <strong>Business</strong> (12,99 €/mj).
@@ -51,6 +52,7 @@
                 <x-heroicon-o-arrow-up-circle style="width:1rem; height:1rem;" />
                 Zatraži nadogradnju paketa
             </a>
+            @endunless
         @endif
     </div>
 

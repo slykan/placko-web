@@ -35,7 +35,7 @@ class RegisterTvrtka extends RegisterTenant
         if ($user && ! $user->mozeDodatiTvrtku()) {
             \Filament\Notifications\Notification::make()
                 ->title('Više tvrtki dostupno je u Pro paketu')
-                ->body('Starter paket uključuje jednu tvrtku ili obrt. Za nadogradnju nam se javite putem stranice Pomoć i podrška.')
+                ->body(\App\Support\Aplikacija::ios() ? 'Starter paket uključuje jednu tvrtku ili obrt.' : 'Starter paket uključuje jednu tvrtku ili obrt. Za nadogradnju nam se javite putem stranice Pomoć i podrška.')
                 ->warning()
                 ->persistent()
                 ->send();

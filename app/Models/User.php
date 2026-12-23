@@ -35,6 +35,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     protected $hidden = [
         'password',
         'remember_token',
+        'apple_refresh_token',
     ];
 
     protected function casts(): array
@@ -46,6 +47,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
             'is_admin' => 'boolean',
             'procitane_novosti' => 'array',
             'push_obavijesti' => 'boolean',
+            'apple_refresh_token' => 'encrypted',
         ];
     }
 

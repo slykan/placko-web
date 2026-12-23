@@ -38,6 +38,16 @@
             <span style="font-size:0.75rem; color:#6b7280;">ili</span>
             <div style="flex:1; height:1px; background:#e5e7eb;"></div>
         </div>
+        @if (\App\Support\AppleLogin::enabled() && ! \App\Support\Aplikacija::android())
+        {{-- Sign in with Apple (App Store 4.8). iPhone aplikacija presretne /auth/apple i otvori Appleovu prijavu nativno. --}}
+        <a href="{{ route('apple.redirect') }}" data-apple-prijava
+           style="display:flex; align-items:center; justify-content:center; gap:0.625rem;
+                  width:100%; padding:0.625rem 1rem; margin-bottom:0.625rem; border:1px solid #000; border-radius:0.5rem;
+                  background:#000; color:#fff; font-size:0.875rem; font-weight:500; text-decoration:none;">
+            <svg width="16" height="18" viewBox="0 0 814 1000" fill="#fff" aria-hidden="true"><path d="M788 341c-6 4-103 59-103 181 0 141 124 191 128 192-1 3-20 68-65 135-41 58-83 117-149 117s-83-38-159-38c-74 0-100 39-160 39s-102-55-150-122C74 767 25 641 25 521c0-193 125-295 249-295 66 0 121 43 162 43 40 0 102-46 177-46 29 0 132 3 200 99zM554 159c31-37 53-88 53-139 0-7-1-14-2-20-50 2-110 34-146 76-28 32-55 83-55 135 0 8 1 16 2 18 3 1 9 2 14 2 45 0 101-30 134-72z"/></svg>
+            Prijavi se s Apple
+        </a>
+        @endif
         <a href="{{ route('google.redirect') }}"
            style="display:flex; align-items:center; justify-content:center; gap:0.625rem;
                   width:100%; padding:0.625rem 1rem; border:1px solid #d1d5db; border-radius:0.5rem;

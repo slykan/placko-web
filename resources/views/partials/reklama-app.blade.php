@@ -6,7 +6,7 @@
 --}}
 @php
     $korisnik = auth()->user();
-    $prikazi = $korisnik && $korisnik->vidiReklame();
+    $prikazi = $korisnik && $korisnik->vidiReklame() && ! \App\Support\Aplikacija::ios();   // iPhone: bez reklama i poziva na Pro
     $slot = config('services.adsense.app_slot');
     $uAplikaciji = str_contains((string) request()->userAgent(), 'PlackoNative');
     $google = $prikazi && $slot && ! $uAplikaciji && app()->isProduction();

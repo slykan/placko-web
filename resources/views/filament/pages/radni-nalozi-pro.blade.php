@@ -23,13 +23,15 @@
 
         <div style="background:#f9fafb; border-radius:0.5rem; padding:1rem 1.25rem; margin-bottom:1.25rem; color:#374151; line-height:1.7;">
             Vaš paket: <strong>{{ auth()->user()->paket()->label() }}</strong>.
-            Paket <strong>Pro</strong> (4,99 €/mj) uključuje radne naloge, zaposlenike, više tvrtki i podršku e-mailom.
+            @unless (\App\Support\Aplikacija::ios())Paket <strong>Pro</strong> (4,99 €/mj) uključuje radne naloge, zaposlenike, više tvrtki i podršku e-mailom.@endunless
         </div>
 
+        @unless (\App\Support\Aplikacija::ios())   {{-- iPhone: bez cijena i nadogradnje (App Store 3.1.1) --}}
         <a href="mailto:placko@placko.app?subject={{ rawurlencode('Nadogradnja na Pro (radni nalozi) — '.auth()->user()->email) }}"
            style="display:inline-block; background:#2ba99b; color:#fff; font-weight:700; padding:0.7rem 1.4rem; border-radius:0.5rem; text-decoration:none;">
             Zatraži nadogradnju na Pro
         </a>
+        @endunless
     </div>
 </div>
 

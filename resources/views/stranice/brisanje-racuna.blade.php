@@ -18,7 +18,7 @@
     <article class="post-body" style="margin-top:32px;">
         <h2>Kako obrisati račun</h2>
         <ol>
-            <li>Prijavi se na <a href="/admin/login" style="color:var(--p);font-weight:700;">placko.app</a> (u pregledniku ili u Android aplikaciji).</li>
+            <li>Prijavi se na <a href="/admin/login" style="color:var(--p);font-weight:700;">placko.app</a> (u pregledniku ili u aplikaciji).</li>
             <li>Otvori <strong>Postavke</strong> i spusti se do dna stranice, do dijela <strong>Opasna zona</strong>.</li>
             <li>Klikni <strong>Obriši račun i sve podatke</strong>, za potvrdu upiši svoju email adresu i potvrdi.</li>
         </ol>
@@ -28,7 +28,7 @@
 
         <h2>Što se briše</h2>
         <ul>
-            <li>korisnički račun (ime, email, lozinka ili Google prijava) i sve prijave na uređajima,</li>
+            <li>korisnički račun (ime, email, lozinka, Google ili Apple prijava) i sve prijave na uređajima,</li>
             <li>sve tvrtke i obrti kojima si jedini korisnik, sa svim podacima: računi, ponude, klijenti, usluge, skladište, primke, inventure, radni nalozi, zaposlenici, pretplate i ulazni eRačuni,</li>
             <li>logo, FINA i eRačun certifikati te arhivirani PDF-ovi računa.</li>
         </ul>

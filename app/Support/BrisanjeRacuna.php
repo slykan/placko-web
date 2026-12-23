@@ -25,6 +25,7 @@ final class BrisanjeRacuna
     public static function obrisi(User $user): void
     {
         $datoteke = [];
+        AppleLogin::revoke($user);   // Apple traži opoziv prijave pri brisanju računa
 
         DB::transaction(function () use ($user, &$datoteke) {
             foreach ($user->tvrtke()->get() as $tvrtka) {

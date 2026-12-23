@@ -22,7 +22,7 @@
               style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:{{ $boje[0] }};color:{{ $boje[1] }};border:1px solid {{ $boje[2] }};">
             <span class="paket-oznaka-rijec">Paket:</span> {{ $paket->label() }}@if ($do)<span class="paket-oznaka-rijec" style="font-weight:400;"> do {{ $do }}</span>@endif
         </span>
-        @if ($sljedeci)
+        @if ($sljedeci && ! \App\Support\Aplikacija::ios())   {{-- iPhone: bez nadogradnje (App Store 3.1.1) --}}
             <a href="{{ url('/kontakt?tema=nadogradnja&paket='.$sljedeci) }}"
                title="Nadogradi na {{ $sljedeci }} – naplata godišnje, 2 mjeseca gratis"
                style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#2ba99b;color:#fff;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.12);">
