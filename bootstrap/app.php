@@ -44,6 +44,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            return redirect($cilj);
+            return new \Illuminate\Http\RedirectResponse(url($cilj));   // ne redirect(): Livewire ga podmeće
         });
     })->create();
