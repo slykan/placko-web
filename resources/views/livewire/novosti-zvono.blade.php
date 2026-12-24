@@ -1,5 +1,5 @@
 <div x-data="{ novo: {{ $neprocitano }} }" class="flex items-center">
-    <x-filament::dropdown placement="bottom-end" width="sm" teleport>
+    <x-filament::dropdown placement="bottom-end" width="sm" shift teleport>
         <x-slot name="trigger">
             <button
                 type="button"

@@ -5,6 +5,8 @@
 --}}
 <style>
 @media (max-width: 767px) {
+    /* padajući izbornici (zvono novosti, korisnik) ne smiju biti širi od ekrana */
+    .fi-dropdown-panel { max-width: calc(100vw - 16px) !important; }
     .fi-ta-content { overflow-x: visible; }
     .fi-ta-table, .fi-ta-table > tbody { display: block; width: 100%; }
     .fi-ta-table > thead { display: none; }
