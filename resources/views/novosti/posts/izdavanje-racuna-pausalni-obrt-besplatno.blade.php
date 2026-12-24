@@ -28,7 +28,7 @@
     <li><strong>Pretplate</strong> (ponavljajući računi) i <strong>skladište</strong> za one koji prodaju robu.</li>
 </ul>
 <p>
-    Pro plan (4,99 € mjesečno) je bez reklama i dodaje radne naloge sa zaposlenicima, više tvrtki na
+    @if (\App\Support\Aplikacija::bezCijena())Pro plan @else Pro plan (4,99 € mjesečno) @endif je bez reklama i dodaje radne naloge sa zaposlenicima, više tvrtki na
     jednom računu i podršku e-mailom. Za samo izdavanje računa paušalistu nije potreban.
 </p>
 

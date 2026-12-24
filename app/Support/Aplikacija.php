@@ -18,6 +18,15 @@ class Aplikacija
         return self::da() && str_contains((string) request()->userAgent(), 'iOS');
     }
 
+    /**
+     * Sakrij cijene i pakete na javnim stranicama (naslovna, novosti, FAQ, kontakt).
+     * 24.12.2026.: samo u iPhone aplikaciji (App Review). Za vraćanje cijena u iOS aplikaciji: return false.
+     */
+    public static function bezCijena(): bool
+    {
+        return self::ios();
+    }
+
     public static function android(): bool
     {
         return self::da() && ! self::ios();

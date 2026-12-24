@@ -8,7 +8,7 @@
                 <span class="faq-icon">+</span>
             </label>
             <div class="faq-body">
-                <p>Da — Starter plan je besplatan zauvijek (uz reklame) i ima sve što treba za jednu tvrtku ili obrt: neograničene račune i ponude, PDF s HUB-3 barkodom, slanje e-mailom, fiskalizaciju, eRačun XML, PO-SD, IRA knjigu, pretplate i skladište. Pro plan (4,99 €/mj) je bez reklama i dodaje radne naloge sa zaposlenicima (zaposlenik nalog prima mailom i sam upisuje sate, materijal i potpis klijenta), više tvrtki na jednom računu i podršku e-mailom, a Business (12,99 €/mj) prioritetnu podršku i zahtjeve za nadogradnju.</p>
+                <p>Da — Starter plan je besplatan zauvijek (uz reklame) i ima sve što treba za jednu tvrtku ili obrt: neograničene račune i ponude, PDF s HUB-3 barkodom, slanje e-mailom, fiskalizaciju, eRačun XML, PO-SD, IRA knjigu, pretplate i skladište. @if (\App\Support\Aplikacija::bezCijena())Pro i Business dodaju radne naloge sa zaposlenicima, više tvrtki na jednom računu i podršku e-mailom.@else Pro plan (4,99 €/mj) je bez reklama i dodaje radne naloge sa zaposlenicima (zaposlenik nalog prima mailom i sam upisuje sate, materijal i potpis klijenta), više tvrtki na jednom računu i podršku e-mailom, a Business (12,99 €/mj) prioritetnu podršku i zahtjeve za nadogradnju.@endif</p>
             </div>
         </div>
 

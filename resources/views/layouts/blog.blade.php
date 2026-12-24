@@ -274,7 +274,7 @@
     </a>
     <div class="nav-links">
         <a href="/#znacajke" class="nav-link">Značajke</a>
-        <a href="/#cijene" class="nav-link">Cijene</a>
+        @unless (\App\Support\Aplikacija::bezCijena())<a href="/#cijene" class="nav-link">Cijene</a>@endunless
         <a href="/alati" class="nav-link {{ ($nav ?? '') === 'alati' ? 'active' : '' }}">Alati</a>
         <a href="/novosti" class="nav-link {{ ($nav ?? 'novosti') === 'novosti' ? 'active' : '' }}">Novosti</a>
         <a href="/upute" class="nav-link {{ ($nav ?? '') === 'upute' ? 'active' : '' }}">Upute</a>
@@ -300,7 +300,7 @@
                 <h4>Proizvod</h4>
                 <ul>
                     <li><a href="/#znacajke">Značajke</a></li>
-                    <li><a href="/#cijene">Cijene</a></li>
+                    @unless (\App\Support\Aplikacija::bezCijena())<li><a href="/#cijene">Cijene</a></li>@endunless
                     <li><a href="/novosti">Novosti i vodiči</a></li>
                     <li><a href="/upute">Upute za korištenje</a></li>
                     <li><a href="/admin/register">Registracija</a></li>

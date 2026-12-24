@@ -6,11 +6,13 @@
 
 @php
     $teme = \App\Http\Controllers\KontaktController::TEME;
+    if (\App\Support\Aplikacija::bezCijena()) { unset($teme['nadogradnja']); }   // iPhone aplikacija: bez nadogradnje i cijena (App Store 3.1.1)
     $korisnik = auth()->user();
     $paketi = config('cjenik.planovi');
     // ?paket=Pro (npr. s gumba u cjeniku) sam odabere temu nadogradnje
     $odabranaTema = old('tema', array_key_exists((string) request('tema'), $teme) ? request('tema')
         : (in_array(request('paket'), array_column($paketi, 'naziv'), true) ? 'nadogradnja' : null));
+    if (! array_key_exists((string) $odabranaTema, $teme)) { $odabranaTema = null; }
     $turnstile = config('services.turnstile.key') && ! app()->environment('local', 'testing');
     // Podaci za račun: prijavljenom korisniku iz njegove (prve) tvrtke
     $tvrtkeRacun = $korisnik ? $korisnik->tvrtke()->orderBy('naziv')->get(['tvrtke.id', 'naziv', 'oib', 'adresa', 'po_broj', 'mjesto']) : collect();
@@ -85,7 +87,7 @@
     <div class="kontakt-stranica">
     <span class="page-eyebrow">Kontakt</span>
     <h1 class="page-title">Javi nam se</h1>
-    <p class="page-sub">Nadogradnja paketa, zapelo je nešto u aplikaciji ili imaš prijedlog? Odgovaramo u pravilu unutar jednog radnog dana.</p>
+    <p class="page-sub">@unless (\App\Support\Aplikacija::bezCijena())Nadogradnja paketa, zapelo @else Zapelo @endunless je nešto u aplikaciji ili imaš prijedlog? Odgovaramo u pravilu unutar jednog radnog dana.</p>
 
     <div class="kontakt">
         <form method="POST" action="{{ route('kontakt.posalji') }}" class="tool" id="obrazac" novalidate>
@@ -117,7 +119,7 @@
 
             {{-- Paketi: samo uz temu "Nadogradnja računa" (cijene iz config/cjenik.php, isto kao na naslovnici) --}}
             @php($odabraniPaket = old('paket', in_array(request('paket'), array_column($paketi, 'naziv'), true) ? request('paket') : null))
-            <div class="paketi-blok" id="paketi"@if ($odabranaTema !== 'nadogradnja') hidden @endif>
+            <div class="paketi-blok" id="paketi"@if ($odabranaTema !== 'nadogradnja' || \App\Support\Aplikacija::bezCijena()) hidden @endif>
                 <label class="paketi-naslov">Koji paket te zanima?</label>
                 <div class="paketi" role="radiogroup" aria-label="Paket">
                     @foreach ($paketi as $paket)
