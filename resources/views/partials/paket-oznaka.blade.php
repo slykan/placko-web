@@ -3,7 +3,7 @@
     $korisnik = auth()->user();
     $paket = $korisnik?->paket();
 @endphp
-@if ($paket)
+@if ($paket && ! \App\Support\Aplikacija::bezCijena())   {{-- iPhone aplikacija: bez oznake paketa (vraća se zajedno s cijenama) --}}
     @php
         $sljedeci = match ($paket) {
             \App\Enums\Plan::Starter => 'Pro',
