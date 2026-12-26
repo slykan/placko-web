@@ -22,6 +22,7 @@ class TvrtkaPostavke extends Model
         'pretplate_email_predlozak',
         'pretplate_email_subject',
         'pretplate_email_cc',
+        'pretplate_salji_ponudu',
         'racun_email_predlozak',
         'fina_cert_putanja',
         'fina_cert_lozinka',
@@ -42,15 +43,16 @@ class TvrtkaPostavke extends Model
     ];
 
     protected $casts = [
-        'fina_cert_lozinka'   => 'encrypted',
+        'fina_cert_lozinka' => 'encrypted',
         'fiskalizacija_aktivna' => 'boolean',
-        'fiskalizacija_demo'    => 'boolean',
+        'fiskalizacija_demo' => 'boolean',
         'eracun_cert_lozinka' => 'encrypted',
-        'eracun_aktivan'      => 'boolean',
-        'eracun_demo'         => 'boolean',
+        'eracun_aktivan' => 'boolean',
+        'eracun_demo' => 'boolean',
         'eracun_provjereno_at' => 'datetime',
         'zaliha_dozvoli_negativnu' => 'boolean',
-        'racun_pocetni_broj'   => 'integer',
+        'pretplate_salji_ponudu' => 'boolean',
+        'racun_pocetni_broj' => 'integer',
         'racun_pocetni_godina' => 'integer',
     ];
 

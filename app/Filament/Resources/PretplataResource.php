@@ -3,8 +3,12 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\PretplataResource\Pages;
+use App\Models\Klijent;
 use App\Models\Pretplata;
+use App\Models\TvrtkaPostavke;
 use App\Models\Usluga;
+use App\Services\PretplataPodsjetnikService;
+use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
@@ -43,7 +47,7 @@ class PretplataResource extends Resource
             Section::make()->schema([
                 Select::make('klijent_id')
                     ->label('Klijent')
-                    ->options(fn () => \App\Models\Klijent::where('tvrtka_id', filament()->getTenant()->id)
+                    ->options(fn () => Klijent::where('tvrtka_id', filament()->getTenant()->id)
                         ->orderBy('naziv')
                         ->pluck('naziv', 'id'))
                     ->searchable()
@@ -87,9 +91,9 @@ class PretplataResource extends Resource
                 Select::make('status')
                     ->label('Status')
                     ->options([
-                        'aktivna'   => 'Aktivna',
+                        'aktivna' => 'Aktivna',
                         'neaktivna' => 'Neaktivna',
-                        'istekla'   => 'Istekla',
+                        'istekla' => 'Istekla',
                     ])
                     ->default('aktivna')
                     ->native(false),
@@ -171,14 +175,14 @@ class PretplataResource extends Resource
 
     protected static function izracunajIsteka(string $pocetak, ?string $period): string
     {
-        $datum = \Carbon\Carbon::parse($pocetak);
+        $datum = Carbon::parse($pocetak);
 
         return match ($period) {
-            'mjesecno'     => $datum->addMonth()->subDay()->toDateString(),
-            'tromjesecno'  => $datum->addMonths(3)->subDay()->toDateString(),
+            'mjesecno' => $datum->addMonth()->subDay()->toDateString(),
+            'tromjesecno' => $datum->addMonths(3)->subDay()->toDateString(),
             'polugodisnje' => $datum->addMonths(6)->subDay()->toDateString(),
-            'godisnje'     => $datum->addYear()->subDay()->toDateString(),
-            default        => $datum->addYear()->subDay()->toDateString(),
+            'godisnje' => $datum->addYear()->subDay()->toDateString(),
+            default => $datum->addYear()->subDay()->toDateString(),
         };
     }
 
@@ -198,8 +202,10 @@ class PretplataResource extends Resource
                         $count = $record->stavke->count();
                         if ($count === 1) {
                             $stavka = $record->stavke->first();
+
                             return $stavka->naziv ?? $stavka->opis ?? '1 stavka';
                         }
+
                         return "{$count} stavki";
                     })
                     ->toggleable(),
@@ -234,8 +240,8 @@ class PretplataResource extends Resource
                     ->label('Status')
                     ->colors([
                         'success' => 'aktivna',
-                        'gray'    => 'neaktivna',
-                        'danger'  => 'istekla',
+                        'gray' => 'neaktivna',
+                        'danger' => 'istekla',
                     ])
                     ->formatStateUsing(fn ($state) => ucfirst($state))
                     ->sortable()
@@ -246,9 +252,9 @@ class PretplataResource extends Resource
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options([
-                        'aktivna'   => 'Aktivna',
+                        'aktivna' => 'Aktivna',
                         'neaktivna' => 'Neaktivna',
-                        'istekla'   => 'Istekla',
+                        'istekla' => 'Istekla',
                     ]),
 
                 SelectFilter::make('period')
@@ -265,6 +271,31 @@ class PretplataResource extends Resource
                     ->query(fn (Builder $query) => $query->whereIn('status', ['neaktivna', 'istekla'])),
             ])
             ->actions([
+                Tables\Actions\Action::make('podsjetnik')
+                    ->icon('heroicon-o-envelope')
+                    ->color('primary')
+                    ->iconButton()
+                    ->tooltip('Pošalji podsjetnik s ponudom i barkodom')
+                    ->visible(fn (Pretplata $record) => $record->status === 'aktivna')
+                    ->requiresConfirmation()
+                    ->modalHeading('Pošalji podsjetnik')
+                    ->modalDescription(fn (Pretplata $record) => 'Klijent '.($record->klijent?->naziv ?? '').' ('.($record->klijent?->email ?: 'nema e-mail').') dobiva podsjetnik da pretplata ističe '.$record->datum_isteka->format('d.m.Y.').', s ponudom za obnovu i podacima za uplatu.')
+                    ->modalSubmitActionLabel('Pošalji')
+                    ->action(function (Pretplata $record) {
+                        $postavke = TvrtkaPostavke::where('tvrtka_id', $record->tvrtka_id)->first();
+                        $dani = max(0, (int) today()->diffInDays($record->datum_isteka, false));
+                        try {
+                            $poslano = PretplataPodsjetnikService::posalji($record, $dani, $postavke);
+                        } catch (\Throwable $e) {
+                            Notification::make()->title('Greška pri slanju')->body($e->getMessage())->danger()->persistent()->send();
+
+                            return;
+                        }
+                        $poslano
+                            ? Notification::make()->title('Podsjetnik poslan')->body('Poslano na '.$record->klijent->email)->success()->send()
+                            : Notification::make()->title('Klijent nema e-mail adresu')->warning()->send();
+                    }),
+
                 Tables\Actions\Action::make('renew')
                     ->icon('heroicon-o-arrow-path')
                     ->color('info')
@@ -305,15 +336,16 @@ class PretplataResource extends Resource
         if ($tenant) {
             $query->where('tvrtka_id', $tenant->id);
         }
+
         return $query;
     }
 
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListPretplate::route('/'),
+            'index' => Pages\ListPretplate::route('/'),
             'create' => Pages\CreatePretplata::route('/create'),
-            'edit'   => Pages\EditPretplata::route('/{record}/edit'),
+            'edit' => Pages\EditPretplata::route('/{record}/edit'),
         ];
     }
 }

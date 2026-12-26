@@ -8,6 +8,7 @@ use App\Models\Klijent;
 use App\Models\Ponuda;
 use App\Models\TvrtkaPostavke;
 use App\Models\Usluga;
+use App\Services\Hub3Service;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -295,12 +296,22 @@ class PonudaResource extends Resource
             ])]);
     }
 
-    public static function generirajPdf(Ponuda $ponuda): string
+    /** S $placanje (npr. obnova pretplate) PDF dobiva IBAN, poziv na broj i barkod "Slikaj i plati". */
+    public static function generirajPdf(Ponuda $ponuda, bool $placanje = false): string
     {
         $ponuda->load(['stavke', 'tvrtka', 'klijent']);
+        $placanje = $placanje && filled($ponuda->tvrtka->iban);
+        $barkod = null;
+        if ($placanje) {
+            try {
+                $barkod = 'data:image/png;base64,'.base64_encode(Hub3Service::png(Hub3Service::generirajStringZaPonudu($ponuda)));
+            } catch (\Throwable) {
+            }
+        }
 
         return Pdf::loadView('pdf.ponuda', [
             'ponuda' => $ponuda, 'tvrtka' => $ponuda->tvrtka, 'klijent' => $ponuda->klijent,
+            'placanje' => $placanje, 'barkodBase64' => $barkod,
         ])->setPaper('a4')->output();
     }
 

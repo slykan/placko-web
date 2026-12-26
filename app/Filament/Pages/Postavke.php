@@ -5,8 +5,12 @@ namespace App\Filament\Pages;
 use App\Models\Racun;
 use App\Models\TvrtkaPostavke;
 use App\Services\EracunService;
-use Filament\Forms\Components\Actions as FormActions;
+use App\Services\PretplataPodsjetnikService;
+use App\Support\BrisanjeRacuna;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Actions\Action as FormAction;
+use Filament\Forms\Components\Actions as FormActions;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Section;
@@ -19,7 +23,10 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 class Postavke extends Page implements HasForms
 {
@@ -35,34 +42,41 @@ class Postavke extends Page implements HasForms
 
     protected static string $view = 'filament.pages.postavke';
 
-    public ?array $korisnikData       = [];
-    public ?array $smtpData           = [];
-    public ?array $emailData          = [];
-    public ?array $pretplateData      = [];
-    public ?array $fiskalizacijaData  = [];
-    public ?array $eracunData         = [];
-    public ?array $zalihaData         = [];
-    public ?array $numeracijaData     = [];
+    public ?array $korisnikData = [];
+
+    public ?array $smtpData = [];
+
+    public ?array $emailData = [];
+
+    public ?array $pretplateData = [];
+
+    public ?array $fiskalizacijaData = [];
+
+    public ?array $eracunData = [];
+
+    public ?array $zalihaData = [];
+
+    public ?array $numeracijaData = [];
 
     public function mount(): void
     {
-        $user     = auth()->user();
+        $user = auth()->user();
         $postavke = TvrtkaPostavke::firstOrCreate(
             ['tvrtka_id' => filament()->getTenant()->id],
             ['pretplate_dani_upozorenja' => '30,15,1']
         );
 
         $this->korisnikForm->fill([
-            'user_name'  => $user->name,
+            'user_name' => $user->name,
             'user_email' => $user->email,
         ]);
 
         $this->smtpForm->fill([
-            'smtp_host'       => $postavke->smtp_host,
-            'smtp_port'       => $postavke->smtp_port ?? 587,
-            'smtp_user'       => $postavke->smtp_user,
-            'smtp_sigurnost'  => $postavke->smtp_sigurnost ?? 'tls',
-            'smtp_from_name'  => $postavke->smtp_from_name,
+            'smtp_host' => $postavke->smtp_host,
+            'smtp_port' => $postavke->smtp_port ?? 587,
+            'smtp_user' => $postavke->smtp_user,
+            'smtp_sigurnost' => $postavke->smtp_sigurnost ?? 'tls',
+            'smtp_from_name' => $postavke->smtp_from_name,
             'smtp_from_email' => $postavke->smtp_from_email,
         ]);
 
@@ -72,25 +86,26 @@ class Postavke extends Page implements HasForms
 
         $this->pretplateForm->fill([
             'pretplate_dani_upozorenja' => $postavke->pretplate_dani_upozorenja ?? '30,15,1',
-            'pretplate_email_subject'   => $postavke->pretplate_email_subject,
-            'pretplate_email_cc'        => $postavke->pretplate_email_cc ?? filament()->getTenant()->email,
+            'pretplate_email_subject' => $postavke->pretplate_email_subject,
+            'pretplate_email_cc' => $postavke->pretplate_email_cc ?? filament()->getTenant()->email,
             'pretplate_email_predlozak' => $postavke->pretplate_email_predlozak,
+            'pretplate_salji_ponudu' => $postavke->pretplate_salji_ponudu ?? true,
         ]);
 
         $this->fiskalizacijaForm->fill([
             'fiskalizacija_aktivna' => $postavke->fiskalizacija_aktivna ?? false,
-            'fiskalizacija_demo'    => $postavke->fiskalizacija_demo ?? false,
-            'fina_cert_putanja'     => $postavke->fina_cert_putanja,
-            'fis_prostor_oznaka'    => $postavke->fis_prostor_oznaka ?? '1',
-            'fis_uredaj_oznaka'     => $postavke->fis_uredaj_oznaka ?? '1',
+            'fiskalizacija_demo' => $postavke->fiskalizacija_demo ?? false,
+            'fina_cert_putanja' => $postavke->fina_cert_putanja,
+            'fis_prostor_oznaka' => $postavke->fis_prostor_oznaka ?? '1',
+            'fis_uredaj_oznaka' => $postavke->fis_uredaj_oznaka ?? '1',
         ]);
 
         $this->eracunForm->fill([
-            'eracun_aktivan'        => $postavke->eracun_aktivan ?? false,
-            'eracun_demo'           => $postavke->eracun_demo ?? false,
+            'eracun_aktivan' => $postavke->eracun_aktivan ?? false,
+            'eracun_demo' => $postavke->eracun_demo ?? false,
             'eracun_middleware_url' => $postavke->eracun_middleware_url,
-            'eracun_jks_uuid'       => $postavke->eracun_jks_uuid,
-            'eracun_cert_putanja'   => $postavke->eracun_cert_putanja,
+            'eracun_jks_uuid' => $postavke->eracun_jks_uuid,
+            'eracun_cert_putanja' => $postavke->eracun_cert_putanja,
         ]);
 
         $this->numeracijaForm->fill([
@@ -165,6 +180,7 @@ class Postavke extends Page implements HasForms
                             ->revealable()
                             ->placeholder(function () {
                                 $ima = TvrtkaPostavke::where('tvrtka_id', filament()->getTenant()->id)->value('smtp_pass');
+
                                 return $ima ? '••••••••' : 'Unesi lozinku';
                             })
                             ->helperText('Ostavi prazno ako ne želiš mijenjati lozinku'),
@@ -172,8 +188,8 @@ class Postavke extends Page implements HasForms
                         Select::make('smtp_sigurnost')
                             ->label('Sigurnost')
                             ->options([
-                                'tls'  => 'TLS',
-                                'ssl'  => 'SSL',
+                                'tls' => 'TLS',
+                                'ssl' => 'SSL',
                                 'none' => 'Bez sigurnosti',
                             ])
                             ->default('tls')
@@ -240,10 +256,17 @@ class Postavke extends Page implements HasForms
                             ->email()
                             ->helperText('Email adresa koja prima kopiju svake obavijesti'),
 
+                        Toggle::make('pretplate_salji_ponudu')
+                            ->label('Uz podsjetnik pošalji ponudu za obnovu (PDF) i podatke za uplatu s barkodom „Slikaj i plati”')
+                            ->helperText('Ponuda se sama izradi iz stavki pretplate (vidi se u Ponudama). Potreban je IBAN u podacima tvrtke.')
+                            ->default(true)
+                            ->columnSpanFull(),
+
                         Textarea::make('pretplate_email_predlozak')
                             ->label('Predložak email poruke')
                             ->rows(10)
-                            ->placeholder('Dostupne varijable: {klijent}, {usluga}, {datum_isteka}, {cijena}, {opis}, {tvrtka}, {dani}')
+                            ->placeholder(PretplataPodsjetnikService::PREDLOZAK)
+                            ->helperText('Prazno = zadani tekst (prikazan u polju). Varijable: {klijent}, {usluga}, {datum_isteka}, {cijena}, {opis}, {tvrtka}, {dani}, {broj_ponude}, {iban}, {poziv_na_broj}. Podaci za uplatu i barkod dodaju se ispod teksta sami.')
                             ->columnSpanFull(),
                     ])->columns(2),
             ])
@@ -255,7 +278,7 @@ class Postavke extends Page implements HasForms
         $data = $this->korisnikForm->getState();
         $user = auth()->user();
 
-        $user->name  = $data['user_name'];
+        $user->name = $data['user_name'];
         $user->email = $data['user_email'];
 
         if (! empty($data['user_password'])) {
@@ -269,7 +292,7 @@ class Postavke extends Page implements HasForms
 
     public function spremiSmtp(): void
     {
-        $data     = $this->smtpForm->getState();
+        $data = $this->smtpForm->getState();
         $tvrtkaId = filament()->getTenant()->id;
 
         $postojecaLozinka = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->value('smtp_pass');
@@ -277,12 +300,12 @@ class Postavke extends Page implements HasForms
         TvrtkaPostavke::updateOrCreate(
             ['tvrtka_id' => $tvrtkaId],
             [
-                'smtp_host'       => $data['smtp_host'] ?? null,
-                'smtp_port'       => $data['smtp_port'] ?? 587,
-                'smtp_user'       => $data['smtp_user'] ?? null,
-                'smtp_pass'       => ! empty($data['smtp_pass']) ? $data['smtp_pass'] : $postojecaLozinka,
-                'smtp_sigurnost'  => $data['smtp_sigurnost'] ?? 'tls',
-                'smtp_from_name'  => $data['smtp_from_name'] ?? null,
+                'smtp_host' => $data['smtp_host'] ?? null,
+                'smtp_port' => $data['smtp_port'] ?? 587,
+                'smtp_user' => $data['smtp_user'] ?? null,
+                'smtp_pass' => ! empty($data['smtp_pass']) ? $data['smtp_pass'] : $postojecaLozinka,
+                'smtp_sigurnost' => $data['smtp_sigurnost'] ?? 'tls',
+                'smtp_from_name' => $data['smtp_from_name'] ?? null,
                 'smtp_from_email' => $data['smtp_from_email'] ?? null,
             ]
         );
@@ -298,23 +321,24 @@ class Postavke extends Page implements HasForms
 
         if (! $postavke?->smtp_host || ! $postavke?->smtp_user || ! $postavke?->smtp_pass) {
             Notification::make()->title('SMTP nije konfiguriran')->body('Unesite i spremite SMTP postavke prije testiranja.')->warning()->send();
+
             return;
         }
 
         try {
             config([
-                'mail.mailers.smtp.host'       => $postavke->smtp_host,
-                'mail.mailers.smtp.port'       => $postavke->smtp_port ?? 587,
-                'mail.mailers.smtp.username'   => $postavke->smtp_user,
-                'mail.mailers.smtp.password'   => $postavke->smtp_pass,
+                'mail.mailers.smtp.host' => $postavke->smtp_host,
+                'mail.mailers.smtp.port' => $postavke->smtp_port ?? 587,
+                'mail.mailers.smtp.username' => $postavke->smtp_user,
+                'mail.mailers.smtp.password' => $postavke->smtp_pass,
                 'mail.mailers.smtp.encryption' => $postavke->smtp_sigurnost ?? 'tls',
-                'mail.from.address'            => $postavke->smtp_from_email ?? $postavke->smtp_user,
-                'mail.from.name'               => $postavke->smtp_from_name ?? filament()->getTenant()->naziv,
+                'mail.from.address' => $postavke->smtp_from_email ?? $postavke->smtp_user,
+                'mail.from.name' => $postavke->smtp_from_name ?? filament()->getTenant()->naziv,
             ]);
 
             Mail::mailer('smtp')->raw(
                 "Ovo je testni email iz aplikacije Placko.\n\nSMTP konfiguracija radi ispravno.\n\nHost: {$postavke->smtp_host}",
-                function ($message) use ($korisnik, $postavke) {
+                function ($message) use ($korisnik) {
                     $message->to($korisnik->email, $korisnik->name)
                         ->subject('Test SMTP – Placko');
                 }
@@ -346,9 +370,10 @@ class Postavke extends Page implements HasForms
             ['tvrtka_id' => filament()->getTenant()->id],
             [
                 'pretplate_dani_upozorenja' => $data['pretplate_dani_upozorenja'] ?? '30,15,1',
-                'pretplate_email_subject'   => $data['pretplate_email_subject'] ?? null,
-                'pretplate_email_cc'        => $data['pretplate_email_cc'] ?? null,
+                'pretplate_email_subject' => $data['pretplate_email_subject'] ?? null,
+                'pretplate_email_cc' => $data['pretplate_email_cc'] ?? null,
                 'pretplate_email_predlozak' => $data['pretplate_email_predlozak'] ?? null,
+                'pretplate_salji_ponudu' => (bool) ($data['pretplate_salji_ponudu'] ?? true),
             ]
         );
 
@@ -377,7 +402,7 @@ class Postavke extends Page implements HasForms
                         FileUpload::make('fina_cert_putanja')
                             ->label('FINA certifikat (.p12)')
                             ->disk('local')
-                            ->directory('fina/' . $tvrtkaId)
+                            ->directory('fina/'.$tvrtkaId)
                             ->acceptedFileTypes(['application/x-pkcs12', 'application/octet-stream'])
                             ->maxSize(2048)
                             ->helperText('Sprema se sigurno na server — privatna lokacija')
@@ -389,6 +414,7 @@ class Postavke extends Page implements HasForms
                             ->revealable()
                             ->placeholder(function () use ($tvrtkaId) {
                                 $postavke = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->first();
+
                                 return $postavke?->fina_cert_lozinka ? '••••••••' : '';
                             })
                             ->helperText('Ostavi prazno ako ne mijenjаš lozinku')
@@ -417,13 +443,15 @@ class Postavke extends Page implements HasForms
 
         if (! $postavke?->fina_cert_putanja) {
             Notification::make()->title('Certifikat nije uploadan')->warning()->send();
+
             return;
         }
 
-        $certPutanja = \Illuminate\Support\Facades\Storage::disk('local')->path($postavke->fina_cert_putanja);
+        $certPutanja = Storage::disk('local')->path($postavke->fina_cert_putanja);
 
         if (! file_exists($certPutanja)) {
             Notification::make()->title('Certifikat nije pronađen na serveru')->danger()->send();
+
             return;
         }
 
@@ -431,7 +459,7 @@ class Postavke extends Page implements HasForms
 
         // Legacy OpenSSL provider za FINA certifikate
         if (file_exists(base_path('openssl-legacy.cnf'))) {
-            putenv('OPENSSL_CONF=' . base_path('openssl-legacy.cnf'));
+            putenv('OPENSSL_CONF='.base_path('openssl-legacy.cnf'));
         }
 
         // Pokušaj otvoriti PKCS#12 certifikat
@@ -454,14 +482,14 @@ class Postavke extends Page implements HasForms
 
     public function spreminiFiskalizaciju(): void
     {
-        $data     = $this->fiskalizacijaForm->getState();
+        $data = $this->fiskalizacijaForm->getState();
         $tvrtkaId = filament()->getTenant()->id;
 
         $update = [
             'fiskalizacija_aktivna' => $data['fiskalizacija_aktivna'] ?? false,
-            'fiskalizacija_demo'    => $data['fiskalizacija_demo'] ?? false,
-            'fis_prostor_oznaka'    => $data['fis_prostor_oznaka'] ?? '1',
-            'fis_uredaj_oznaka'     => $data['fis_uredaj_oznaka'] ?? '1',
+            'fiskalizacija_demo' => $data['fiskalizacija_demo'] ?? false,
+            'fis_prostor_oznaka' => $data['fis_prostor_oznaka'] ?? '1',
+            'fis_uredaj_oznaka' => $data['fis_uredaj_oznaka'] ?? '1',
         ];
 
         // FileUpload vraća array ili string
@@ -473,13 +501,13 @@ class Postavke extends Page implements HasForms
             // Obriši stare certifikate iz direktorija
             $stariCert = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->value('fina_cert_putanja');
             if ($stariCert && $stariCert !== $cert) {
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($stariCert);
+                Storage::disk('local')->delete($stariCert);
             }
             // Obriši sve ostale .p12 fajlove u direktoriju
-            $dir = 'fina/' . $tvrtkaId;
-            foreach (\Illuminate\Support\Facades\Storage::disk('local')->files($dir) as $file) {
+            $dir = 'fina/'.$tvrtkaId;
+            foreach (Storage::disk('local')->files($dir) as $file) {
                 if ($file !== $cert) {
-                    \Illuminate\Support\Facades\Storage::disk('local')->delete($file);
+                    Storage::disk('local')->delete($file);
                 }
             }
             $update['fina_cert_putanja'] = $cert;
@@ -529,7 +557,7 @@ class Postavke extends Page implements HasForms
                         FileUpload::make('eracun_cert_putanja')
                             ->label('eRačun certifikat (.p12)')
                             ->disk('local')
-                            ->directory('eracun/' . $tvrtkaId)
+                            ->directory('eracun/'.$tvrtkaId)
                             ->acceptedFileTypes(['application/x-pkcs12', 'application/octet-stream'])
                             ->maxSize(2048)
                             ->helperText('Isti FINA certifikat kao za fiskalizaciju. Dodaj ga 24 sata nakon preuzimanja s FINA-e.')
@@ -541,6 +569,7 @@ class Postavke extends Page implements HasForms
                             ->revealable()
                             ->placeholder(function () use ($tvrtkaId) {
                                 $postavke = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->first();
+
                                 return $postavke?->eracun_cert_lozinka ? '••••••••' : '';
                             })
                             ->helperText('Ostavi prazno ako ne mijenjаš lozinku')
@@ -552,14 +581,14 @@ class Postavke extends Page implements HasForms
 
     public function spremiEracun(): void
     {
-        $data     = $this->eracunForm->getState();
+        $data = $this->eracunForm->getState();
         $tvrtkaId = filament()->getTenant()->id;
 
         $update = [
-            'eracun_aktivan'        => $data['eracun_aktivan'] ?? false,
-            'eracun_demo'           => $data['eracun_demo'] ?? false,
+            'eracun_aktivan' => $data['eracun_aktivan'] ?? false,
+            'eracun_demo' => $data['eracun_demo'] ?? false,
             'eracun_middleware_url' => $data['eracun_middleware_url'] ?? null,
-            'eracun_jks_uuid'       => $data['eracun_jks_uuid'] ?? null,
+            'eracun_jks_uuid' => $data['eracun_jks_uuid'] ?? null,
         ];
 
         // Certifikat — čisti stari ako je novi uploadан
@@ -570,12 +599,12 @@ class Postavke extends Page implements HasForms
         if (! empty($cert)) {
             $stariCert = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->value('eracun_cert_putanja');
             if ($stariCert && $stariCert !== $cert) {
-                \Illuminate\Support\Facades\Storage::disk('local')->delete($stariCert);
+                Storage::disk('local')->delete($stariCert);
             }
-            $dir = 'eracun/' . $tvrtkaId;
-            foreach (\Illuminate\Support\Facades\Storage::disk('local')->files($dir) as $file) {
+            $dir = 'eracun/'.$tvrtkaId;
+            foreach (Storage::disk('local')->files($dir) as $file) {
                 if ($file !== $cert) {
-                    \Illuminate\Support\Facades\Storage::disk('local')->delete($file);
+                    Storage::disk('local')->delete($file);
                 }
             }
             $update['eracun_cert_putanja'] = $cert;
@@ -605,7 +634,7 @@ class Postavke extends Page implements HasForms
                     );
                     $update['eracun_jks_uuid'] = $uuid;
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Auto-registracija eRačun certifikata neuspješna: ' . $e->getMessage());
+                    Log::warning('Auto-registracija eRačun certifikata neuspješna: '.$e->getMessage());
                     Notification::make()
                         ->title('Certifikat nije automatski registriran u middlewareu')
                         ->body($e->getMessage())
@@ -632,6 +661,7 @@ class Postavke extends Page implements HasForms
 
         if (! $postavke?->eracun_cert_putanja) {
             Notification::make()->title('eRačun certifikat nije uploadан')->warning()->send();
+
             return;
         }
 
@@ -643,7 +673,7 @@ class Postavke extends Page implements HasForms
 
             Notification::make()
                 ->title('eRačun certifikat je ispravan')
-                ->body('Subjekt: ' . $info['subjekt'] . "\nIzdavač: " . $info['izdavac'] . "\nVrijedi do: " . $info['vrijedi_do'])
+                ->body('Subjekt: '.$info['subjekt']."\nIzdavač: ".$info['izdavac']."\nVrijedi do: ".$info['vrijedi_do'])
                 ->success()
                 ->send();
         } catch (\RuntimeException $e) {
@@ -662,6 +692,7 @@ class Postavke extends Page implements HasForms
 
         if (! $postavke?->eracun_middleware_url) {
             Notification::make()->title('Middleware URL nije konfiguriran')->warning()->send();
+
             return;
         }
 
@@ -669,35 +700,38 @@ class Postavke extends Page implements HasForms
 
         // Provjeri je li middleware uopće dostupan
         try {
-            $health = \Illuminate\Support\Facades\Http::timeout(5)->get($baseUrl . '/actuator/health');
+            $health = Http::timeout(5)->get($baseUrl.'/actuator/health');
             if (! $health->successful()) {
                 Notification::make()->title('Middleware nije dostupan')->body('Health check nije OK.')->danger()->send();
+
                 return;
             }
         } catch (\Throwable $e) {
             Notification::make()->title('Middleware nije dostupan')->body($e->getMessage())->danger()->send();
+
             return;
         }
 
         // Ako nema UUID, samo javi da je middleware živ
         if (empty($postavke->eracun_jks_uuid)) {
             Notification::make()->title('Middleware dostupan')->body('Middleware radi, ali JKS UUID nije konfiguriran.')->warning()->send();
+
             return;
         }
 
         // Testiraj FINA vezu putem echo endpointa
         $okolina = $postavke->eracun_demo ? 'prez' : 'prod';
-        $url     = $baseUrl . '/pki/echoB2B/' . $okolina . '/' . $postavke->eracun_jks_uuid;
+        $url = $baseUrl.'/pki/echoB2B/'.$okolina.'/'.$postavke->eracun_jks_uuid;
 
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(10)
+            $response = Http::timeout(10)
                 ->withHeaders(['Content-Type' => 'application/xml', 'Accept' => 'application/xml'])
                 ->post($url);
 
             if ($response->successful() || str_contains($response->body(), 'zaprimljena')) {
                 Notification::make()->title('FINA veza OK')->body('Middleware i FINA certifikat rade ispravno.')->success()->send();
             } else {
-                Notification::make()->title('Middleware dostupan, FINA greška')->body('HTTP ' . $response->status() . ': ' . $response->body())->warning()->send();
+                Notification::make()->title('Middleware dostupan, FINA greška')->body('HTTP '.$response->status().': '.$response->body())->warning()->send();
             }
         } catch (\Throwable $e) {
             Notification::make()->title('Greška pri testiranju FINA veze')->body($e->getMessage())->danger()->send();
@@ -761,14 +795,14 @@ class Postavke extends Page implements HasForms
         TvrtkaPostavke::updateOrCreate(
             ['tvrtka_id' => filament()->getTenant()->id],
             [
-                'racun_pocetni_broj'   => $pocetni,
+                'racun_pocetni_broj' => $pocetni,
                 'racun_pocetni_godina' => $pocetni !== null ? now()->year : null,
             ]
         );
 
         Notification::make()
             ->title('Numeracija računa spremljena')
-            ->body('Sljedeći račun: ' . Racun::generiraBroj(filament()->getTenant()->id)['broj'])
+            ->body('Sljedeći račun: '.Racun::generiraBroj(filament()->getTenant()->id)['broj'])
             ->success()
             ->send();
     }
@@ -822,9 +856,9 @@ class Postavke extends Page implements HasForms
     }
 
     /** Opasna zona: trajno brisanje računa i svih podataka (vidi App\Support\BrisanjeRacuna). */
-    public function obrisiRacunAction(): \Filament\Actions\Action
+    public function obrisiRacunAction(): Action
     {
-        return \Filament\Actions\Action::make('obrisiRacun')
+        return Action::make('obrisiRacun')
             ->label('Obriši račun i sve podatke')
             ->color('danger')
             ->icon('heroicon-o-trash')
@@ -849,11 +883,11 @@ class Postavke extends Page implements HasForms
 
                 // Odjava PRIJE brisanja: logout() sprema novi remember_token na korisnika
                 // i time bi ga nakon brisanja ponovno upisao u bazu.
-                \Filament\Facades\Filament::auth()->logout();
+                Filament::auth()->logout();
                 session()->invalidate();
                 session()->regenerateToken();
 
-                \App\Support\BrisanjeRacuna::obrisi($user->fresh());
+                BrisanjeRacuna::obrisi($user->fresh());
 
                 $this->redirect('/brisanje-racuna?obrisan=1');
             });

@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Klijent;
+use App\Models\Ponuda;
 use App\Models\Racun;
+use App\Models\Tvrtka;
 use Le\PDF417\PDF417;
 use Le\PDF417\Renderer\ImageRenderer;
 
@@ -10,26 +13,33 @@ class Hub3Service
 {
     public static function generirajString(Racun $racun): string
     {
-        $tvrtka  = $racun->tvrtka;
-        $klijent = $racun->klijent;
+        return static::zaPodatke($racun->tvrtka, $racun->klijent, (float) $racun->ukupno, (string) $racun->broj, 'Uplata prema racunu '.$racun->broj);
+    }
 
+    /** HUB3 podaci za uplatu po ponudi (npr. obnova pretplate). Poziv na broj = broj ponude. */
+    public static function generirajStringZaPonudu(Ponuda $ponuda): string
+    {
+        return static::zaPodatke($ponuda->tvrtka, $ponuda->klijent, (float) $ponuda->ukupno, (string) $ponuda->broj, 'Uplata po ponudi '.$ponuda->broj);
+    }
+
+    public static function zaPodatke(Tvrtka $tvrtka, ?Klijent $klijent, float $ukupno, string $poziv, string $opis): string
+    {
         $iznos = str_pad(
-            str_replace(['.', ','], '', number_format((float) $racun->ukupno, 2, '.', '')),
+            str_replace(['.', ','], '', number_format($ukupno, 2, '.', '')),
             15,
             '0',
             STR_PAD_LEFT
         );
 
-        $primatelj_ime    = mb_substr(static::ascii($tvrtka->naziv ?? ''), 0, 25);
-        $primatelj_ulica  = mb_substr(static::ascii($tvrtka->adresa ?? ''), 0, 25);
-        $primatelj_mjesto = mb_substr(static::ascii(trim(($tvrtka->po_broj ?? '') . ' ' . ($tvrtka->mjesto ?? ''))), 0, 27);
-        $iban             = preg_replace('/\s+/', '', $tvrtka->iban ?? '');
-        $poziv            = $racun->broj;
-        $opis             = mb_substr(static::ascii('Uplata prema racunu ' . $racun->broj), 0, 35);
+        $primatelj_ime = mb_substr(static::ascii($tvrtka->naziv ?? ''), 0, 25);
+        $primatelj_ulica = mb_substr(static::ascii($tvrtka->adresa ?? ''), 0, 25);
+        $primatelj_mjesto = mb_substr(static::ascii(trim(($tvrtka->po_broj ?? '').' '.($tvrtka->mjesto ?? ''))), 0, 27);
+        $iban = preg_replace('/\s+/', '', $tvrtka->iban ?? '');
+        $opis = mb_substr(static::ascii($opis), 0, 35);
 
-        $platitelj_ime    = mb_substr(static::ascii($klijent->naziv ?? ''), 0, 30);
-        $platitelj_ulica  = mb_substr(static::ascii($klijent->adresa ?? ''), 0, 27);
-        $platitelj_mjesto = mb_substr(static::ascii(trim(($klijent->po_broj ?? '') . ' ' . ($klijent->mjesto ?? ''))), 0, 27);
+        $platitelj_ime = mb_substr(static::ascii($klijent?->naziv ?? ''), 0, 30);
+        $platitelj_ulica = mb_substr(static::ascii($klijent?->adresa ?? ''), 0, 27);
+        $platitelj_mjesto = mb_substr(static::ascii(trim(($klijent?->po_broj ?? '').' '.($klijent?->mjesto ?? ''))), 0, 27);
 
         return implode("\n", [
             'HRVHUB30',
@@ -46,7 +56,7 @@ class Hub3Service
             $poziv,
             '',
             $opis,
-        ]) . "\n";
+        ])."\n";
     }
 
     private static function ascii(string $s): string
@@ -62,18 +72,20 @@ class Hub3Service
 
     public static function generirajBarkodBase64(Racun $racun): string
     {
-        $hub3String = static::generirajString($racun);
+        return 'data:image/png;base64,'.base64_encode(static::png(static::generirajString($racun)));
+    }
 
-        $pdf417 = new PDF417();
-        $data   = $pdf417->encode($hub3String);
+    /** PNG barkod (PDF417) za "Slikaj i plati" iz HUB3 teksta. */
+    public static function png(string $hub3String): string
+    {
+        $pdf417 = new PDF417;
+        $data = $pdf417->encode($hub3String);
         $render = new ImageRenderer([
-            'scale'   => 3,
-            'ratio'   => 3,
+            'scale' => 3,
+            'ratio' => 3,
             'padding' => 10,
         ]);
 
-        $imageData = $render->render($data);
-
-        return 'data:image/png;base64,' . base64_encode((string) $imageData);
+        return (string) $render->render($data);
     }
 }

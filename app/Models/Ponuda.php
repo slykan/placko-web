@@ -11,7 +11,7 @@ class Ponuda extends Model
     protected $table = 'ponude';
 
     protected $fillable = [
-        'tvrtka_id', 'klijent_id', 'broj', 'redni_broj', 'godina',
+        'tvrtka_id', 'klijent_id', 'pretplata_id', 'broj', 'redni_broj', 'godina',
         'datum_izdavanja', 'vrijeme_izdavanja', 'mjesto_izdavanja',
         'valjanost_dana', 'rok_ispostave', 'napomena', 'prihvacena_at',
         'ukupno_osnovica', 'ukupno_rabat', 'ukupno_pdv', 'ukupno',
