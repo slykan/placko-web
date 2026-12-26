@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\RacunResource;
 use App\Mail\PretplataPodsjetnikMail;
 use App\Models\Klijent;
 use App\Models\Ponuda;
 use App\Models\Pretplata;
+use App\Models\Racun;
 use App\Models\Tvrtka;
 use App\Models\TvrtkaPostavke;
 use App\Services\Hub3Service;
@@ -94,5 +96,24 @@ class PretplataPodsjetnikTest extends TestCase
         $this->assertSame('000000000010000', $redovi[2]);
         $this->assertSame('HR1210010051863000160', $redovi[9]);
         $this->assertSame($ponuda->broj, $redovi[11]);
+    }
+
+    public function test_mail_racuna_napominje_da_ne_placa_ako_je_platio_po_ponudi(): void
+    {
+        $pretplata = $this->pretplata();
+        $ponuda = PretplataPonudaService::zaPretplatu($pretplata);
+        $racun = Racun::forceCreate(['tvrtka_id' => $pretplata->tvrtka_id, 'klijent_id' => $pretplata->klijent_id, 'broj' => '1-1-1', 'redni_broj' => 1, 'godina' => now()->year, 'datum_izdavanja' => today()]);
+
+        $poruka = RacunResource::dodajNapomenuOPonudi("Poštovani Kupac,\n\nu privitku je račun.\n\nSrdačan pozdrav,\nFirma", $racun);
+
+        $this->assertSame("Poštovani Kupac,\n\nu privitku je račun.\n\nAko ste uplatu već izvršili po ponudi br. {$ponuda->broj}, ovaj račun je potvrda te uplate i ne trebate ga plaćati ponovno.\n\nSrdačan pozdrav,\nFirma", $poruka);
+    }
+
+    public function test_bez_ponude_za_pretplatu_mail_racuna_ostaje_isti(): void
+    {
+        $pretplata = $this->pretplata();
+        $racun = Racun::forceCreate(['tvrtka_id' => $pretplata->tvrtka_id, 'klijent_id' => $pretplata->klijent_id, 'broj' => '1-1-1', 'redni_broj' => 1, 'godina' => now()->year, 'datum_izdavanja' => today()]);
+
+        $this->assertSame('Tekst', RacunResource::dodajNapomenuOPonudi('Tekst', $racun));
     }
 }

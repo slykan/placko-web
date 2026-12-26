@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\RacunResource\Pages;
 use App\Mail\RacunMail;
 use App\Models\Klijent;
+use App\Models\Ponuda;
 use App\Models\Racun;
 use App\Models\TvrtkaPostavke;
 use App\Models\Usluga;
@@ -21,7 +22,6 @@ use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
@@ -32,8 +32,10 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RacunResource extends Resource
@@ -111,9 +113,9 @@ class RacunResource extends Resource
                     ->label('Način plaćanja')
                     ->options([
                         'transakcijski' => 'Transakcijski račun',
-                        'gotovina'      => 'Gotovina',
-                        'kartica'       => 'Kartica',
-                        'virman'        => 'Virman',
+                        'gotovina' => 'Gotovina',
+                        'kartica' => 'Kartica',
+                        'virman' => 'Virman',
                     ])
                     ->default('transakcijski')
                     ->native(false)
@@ -144,6 +146,7 @@ class RacunResource extends Resource
                             ->afterStateUpdated(function ($state, Get $get, Set $set) {
                                 if (! $state) {
                                     static::izracunajStavkuIUkupno($get, $set);
+
                                     return;
                                 }
                                 $usluga = Usluga::find($state);
@@ -281,15 +284,15 @@ class RacunResource extends Resource
 
     protected static function izracunajStavku(Get $get, Set $set): void
     {
-        $cijena   = (float) ($get('cijena') ?? 0);
+        $cijena = (float) ($get('cijena') ?? 0);
         $kolicina = (float) ($get('kolicina') ?? 1);
-        $rabat    = (float) ($get('rabat_posto') ?? 0);
-        $pdv      = (float) ($get('pdv_stopa') ?? 0);
+        $rabat = (float) ($get('rabat_posto') ?? 0);
+        $pdv = (float) ($get('pdv_stopa') ?? 0);
 
-        $bruto     = $cijena * $kolicina;
-        $rabatIzn  = $bruto * ($rabat / 100);
-        $neto      = $bruto - $rabatIzn;
-        $ukupno    = $neto + ($neto * ($pdv / 100));
+        $bruto = $cijena * $kolicina;
+        $rabatIzn = $bruto * ($rabat / 100);
+        $neto = $bruto - $rabatIzn;
+        $ukupno = $neto + ($neto * ($pdv / 100));
 
         $set('ukupno', round($ukupno, 2));
     }
@@ -407,28 +410,28 @@ class RacunResource extends Resource
     protected static function postaviUkupno(array $stavke, Set $set, string $pathPrefix = ''): void
     {
         $osnovica = 0;
-        $rabat    = 0;
-        $pdv      = 0;
+        $rabat = 0;
+        $pdv = 0;
 
         foreach ($stavke as $stavka) {
-            $cijena   = (float) ($stavka['cijena'] ?? 0);
+            $cijena = (float) ($stavka['cijena'] ?? 0);
             $kolicina = (float) ($stavka['kolicina'] ?? 1);
-            $rabatP   = (float) ($stavka['rabat_posto'] ?? 0);
-            $pdvS     = (float) ($stavka['pdv_stopa'] ?? 0);
+            $rabatP = (float) ($stavka['rabat_posto'] ?? 0);
+            $pdvS = (float) ($stavka['pdv_stopa'] ?? 0);
 
-            $bruto      = $cijena * $kolicina;
-            $rabatIzn   = $bruto * ($rabatP / 100);
-            $neto       = $bruto - $rabatIzn;
+            $bruto = $cijena * $kolicina;
+            $rabatIzn = $bruto * ($rabatP / 100);
+            $neto = $bruto - $rabatIzn;
 
             $osnovica += $bruto;
-            $rabat    += $rabatIzn;
-            $pdv      += $neto * ($pdvS / 100);
+            $rabat += $rabatIzn;
+            $pdv += $neto * ($pdvS / 100);
         }
 
-        $set($pathPrefix . 'ukupno_osnovica', round($osnovica, 2));
-        $set($pathPrefix . 'ukupno_rabat',    round($rabat, 2));
-        $set($pathPrefix . 'ukupno_pdv',      round($pdv, 2));
-        $set($pathPrefix . 'ukupno',          round($osnovica - $rabat + $pdv, 2));
+        $set($pathPrefix.'ukupno_osnovica', round($osnovica, 2));
+        $set($pathPrefix.'ukupno_rabat', round($rabat, 2));
+        $set($pathPrefix.'ukupno_pdv', round($pdv, 2));
+        $set($pathPrefix.'ukupno', round($osnovica - $rabat + $pdv, 2));
     }
 
     public static function table(Table $table): Table
@@ -463,10 +466,10 @@ class RacunResource extends Resource
                     ->label('Način plaćanja')
                     ->formatStateUsing(fn ($state) => match ($state) {
                         'transakcijski' => 'transakcijski',
-                        'gotovina'      => 'gotovina',
-                        'kartica'       => 'kartica',
-                        'virman'        => 'virman',
-                        default         => $state,
+                        'gotovina' => 'gotovina',
+                        'kartica' => 'kartica',
+                        'virman' => 'virman',
+                        default => $state,
                     })
                     ->toggleable(isToggledHiddenByDefault: true),
 
@@ -494,7 +497,7 @@ class RacunResource extends Resource
                     ->trueColor('success')
                     ->falseColor('gray')
                     ->tooltip(fn ($record) => $record->fiskaliziran_at
-                        ? 'Fiskalizirano: ' . $record->fiskaliziran_at->format('d.m.Y. H:i') . "\nJIR: " . $record->jir
+                        ? 'Fiskalizirano: '.$record->fiskaliziran_at->format('d.m.Y. H:i')."\nJIR: ".$record->jir
                         : 'Nije fiskalizirano')
                     ->toggleable(isToggledHiddenByDefault: true),
 
@@ -506,9 +509,9 @@ class RacunResource extends Resource
                     ->trueColor('info')
                     ->falseColor('gray')
                     ->tooltip(fn ($record) => $record->poslan_eracun_at
-                        ? 'eRačun poslan: ' . $record->poslan_eracun_at->format('d.m.Y. H:i') . ($record->eracun_poruka_id ? "\nID: " . $record->eracun_poruka_id : '')
-                            . ($record->eracun_fisk_status ? "\nFiskalizacija: " . $record->eracun_fisk_status . ' (' . $record->eracun_fisk_provjeren_at?->format('d.m.Y. H:i') . ')' : "\nFiskalizacija: nije provjerena")
-                            . ($record->naplata_prijavljena_at ? "\nNaplata prijavljena: " . $record->naplata_prijavljena_at->format('d.m.Y.') : ($record->placen_at ? "\nNaplata NIJE prijavljena" : ''))
+                        ? 'eRačun poslan: '.$record->poslan_eracun_at->format('d.m.Y. H:i').($record->eracun_poruka_id ? "\nID: ".$record->eracun_poruka_id : '')
+                            .($record->eracun_fisk_status ? "\nFiskalizacija: ".$record->eracun_fisk_status.' ('.$record->eracun_fisk_provjeren_at?->format('d.m.Y. H:i').')' : "\nFiskalizacija: nije provjerena")
+                            .($record->naplata_prijavljena_at ? "\nNaplata prijavljena: ".$record->naplata_prijavljena_at->format('d.m.Y.') : ($record->placen_at ? "\nNaplata NIJE prijavljena" : ''))
                         : 'eRačun nije poslan')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
@@ -533,7 +536,7 @@ class RacunResource extends Resource
                     ->label('Neplaćeni')
                     ->query(fn (Builder $query) => $query->whereNull('placen_at')),
 
-                Tables\Filters\SelectFilter::make('godina')
+                SelectFilter::make('godina')
                     ->label('Godina')
                     ->options(fn () => Racun::where('tvrtka_id', filament()->getTenant()->id)
                         ->distinct()
@@ -550,9 +553,10 @@ class RacunResource extends Resource
                     ->action(function (Racun $r) {
                         try {
                             $xml = EracunService::buildCiusHrXml($r);
+
                             return response()->streamDownload(
-                                fn () => print($xml),
-                                'eRacun_' . $r->broj . '.xml',
+                                fn () => print ($xml),
+                                'eRacun_'.$r->broj.'.xml',
                                 ['Content-Type' => 'application/xml']
                             );
                         } catch (\Throwable $e) {
@@ -572,9 +576,10 @@ class RacunResource extends Resource
                     ->tooltip('Preuzmi PDF')
                     ->action(function (Racun $r) {
                         $pdfOutput = static::generirajPdf($r);
+
                         return response()->streamDownload(
-                            fn () => print($pdfOutput),
-                            'Racun_' . $r->broj . '.pdf'
+                            fn () => print ($pdfOutput),
+                            'Racun_'.$r->broj.'.pdf'
                         );
                     }),
 
@@ -582,21 +587,21 @@ class RacunResource extends Resource
                     ->icon(fn (Racun $r) => $r->arhiviran_at ? 'heroicon-o-archive-box-arrow-down' : 'heroicon-o-archive-box')
                     ->color(fn (Racun $r) => $r->arhiviran_at ? 'success' : 'gray')
                     ->iconButton()
-                    ->tooltip(fn (Racun $r) => $r->arhiviran_at ? 'Arhivirano ' . $r->arhiviran_at->format('d.m.Y. H:i') : 'Arhiviraj')
+                    ->tooltip(fn (Racun $r) => $r->arhiviran_at ? 'Arhivirano '.$r->arhiviran_at->format('d.m.Y. H:i') : 'Arhiviraj')
                     ->requiresConfirmation()
                     ->modalHeading('Arhiviraj račun')
                     ->modalDescription(fn (Racun $r) => $r->arhiviran_at
-                        ? 'Račun je već arhiviran ' . $r->arhiviran_at->format('d.m.Y. H:i') . '. Želiš ga ponovo arhivirati?'
+                        ? 'Račun je već arhiviran '.$r->arhiviran_at->format('d.m.Y. H:i').'. Želiš ga ponovo arhivirati?'
                         : 'Spremi PDF računa na server.')
                     ->action(function (Racun $r) {
                         $pdfOutput = static::generirajPdf($r);
-                        $putanja   = 'racuni/' . $r->tvrtka_id . '/' . $r->godina . '/Racun_' . $r->broj . '.pdf';
+                        $putanja = 'racuni/'.$r->tvrtka_id.'/'.$r->godina.'/Racun_'.$r->broj.'.pdf';
                         Storage::put($putanja, $pdfOutput);
                         $r->update(['arhiviran_at' => now()]);
 
                         Notification::make()
                             ->title('Račun arhiviran')
-                            ->body('Spremnjen: ' . $putanja)
+                            ->body('Spremnjen: '.$putanja)
                             ->success()
                             ->send();
                     }),
@@ -620,12 +625,13 @@ class RacunResource extends Resource
                                 $r->klijent->naziv ?? '',
                                 $r->broj,
                                 $r->datum_izdavanja->format('d.m.Y.'),
-                                number_format((float) $r->ukupno, 2, ',', '.') . ' €',
+                                number_format((float) $r->ukupno, 2, ',', '.').' €',
                                 $r->tvrtka->naziv ?? '',
                                 $r->tvrtka->vlasnik ?? '',
                             ],
                             $defaultPredlozak
                         );
+                        $poruka = static::dodajNapomenuOPonudi($poruka, $r);
 
                         return [
                             TextInput::make('od')
@@ -658,7 +664,7 @@ class RacunResource extends Resource
                                 ->preserveFilenames(),
                         ];
                     })
-                    ->modalHeading(fn (Racun $r) => 'Pošalji račun ' . $r->broj)
+                    ->modalHeading(fn (Racun $r) => 'Pošalji račun '.$r->broj)
                     ->modalSubmitActionLabel('Pošalji')
                     ->action(function (Racun $r, array $data) {
                         $r->load(['stavke', 'tvrtka', 'klijent']);
@@ -668,17 +674,17 @@ class RacunResource extends Resource
                         if ($postavke?->smtp_host) {
                             config([
                                 'mail.mailers.tvrtka' => [
-                                    'transport'  => 'smtp',
-                                    'host'       => $postavke->smtp_host,
-                                    'port'       => $postavke->smtp_port ?? 587,
+                                    'transport' => 'smtp',
+                                    'host' => $postavke->smtp_host,
+                                    'port' => $postavke->smtp_port ?? 587,
                                     'encryption' => $postavke->smtp_sigurnost === 'none' ? null : $postavke->smtp_sigurnost,
-                                    'username'   => $postavke->smtp_user,
-                                    'password'   => $postavke->smtp_pass,
-                                    'timeout'    => null,
+                                    'username' => $postavke->smtp_user,
+                                    'password' => $postavke->smtp_pass,
+                                    'timeout' => null,
                                 ],
                                 'mail.from' => [
                                     'address' => $data['od'],
-                                    'name'    => $postavke->smtp_from_name ?? $r->tvrtka->naziv,
+                                    'name' => $postavke->smtp_from_name ?? $r->tvrtka->naziv,
                                 ],
                             ]);
                             $mailer = Mail::mailer('tvrtka');
@@ -686,8 +692,8 @@ class RacunResource extends Resource
                             $mailer = Mail::mailer();
                         }
 
-                        $pdfOutput       = static::generirajPdf($r);
-                        $pdfNaziv        = 'Racun_' . $r->broj . '.pdf';
+                        $pdfOutput = static::generirajPdf($r);
+                        $pdfNaziv = 'Racun_'.$r->broj.'.pdf';
                         $dodatniPrivitci = [];
 
                         foreach ($data['dodatni_privitci'] ?? [] as $file) {
@@ -695,7 +701,7 @@ class RacunResource extends Resource
                         }
 
                         $mailable = (new RacunMail($data['poruka'], $pdfOutput, $pdfNaziv, $dodatniPrivitci))
-                            ->subject('Račun ' . $r->broj . ' - ' . ($r->tvrtka->naziv ?? ''));
+                            ->subject('Račun '.$r->broj.' - '.($r->tvrtka->naziv ?? ''));
 
                         try {
                             $send = $mailer->to($data['prima']);
@@ -706,7 +712,7 @@ class RacunResource extends Resource
 
                             Notification::make()
                                 ->title('E-mail poslan')
-                                ->body('Račun ' . $r->broj . ' poslan na ' . $data['prima'])
+                                ->body('Račun '.$r->broj.' poslan na '.$data['prima'])
                                 ->success()
                                 ->send();
                         } catch (\Throwable $e) {
@@ -729,16 +735,17 @@ class RacunResource extends Resource
                     ->color(fn (Racun $r) => $r->poslan_eracun_at ? 'info' : 'gray')
                     ->iconButton()
                     ->tooltip(fn (Racun $r) => $r->poslan_eracun_at
-                        ? 'eRačun poslan ' . $r->poslan_eracun_at->format('d.m.Y. H:i')
+                        ? 'eRačun poslan '.$r->poslan_eracun_at->format('d.m.Y. H:i')
                         : 'Pošalji eRačun na FINA')
                     ->visible(function () {
                         $postavke = TvrtkaPostavke::where('tvrtka_id', filament()->getTenant()->id)->first();
+
                         return $postavke?->eracun_aktivan ?? false;
                     })
                     ->disabled(fn (Racun $r) => $r->poslan_eracun_at !== null)
                     ->requiresConfirmation()
                     ->modalHeading(fn (Racun $r) => 'Pošalji eRačun')
-                    ->modalDescription(fn (Racun $r) => 'Pošalji račun ' . $r->broj . ' na FINA eRačun servis.')
+                    ->modalDescription(fn (Racun $r) => 'Pošalji račun '.$r->broj.' na FINA eRačun servis.')
                     ->action(function (Racun $r) {
                         $postavke = TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first();
 
@@ -746,15 +753,15 @@ class RacunResource extends Resource
                             $rezultat = EracunService::posalji($r, $postavke);
 
                             $r->update([
-                                'poslan_eracun_at'  => now(),
-                                'eracun_poruka_id'  => $rezultat['poruka_id'],
-                                'eracun_fina_id'    => $rezultat['fina_id'] ?? null,
+                                'poslan_eracun_at' => now(),
+                                'eracun_poruka_id' => $rezultat['poruka_id'],
+                                'eracun_fina_id' => $rezultat['fina_id'] ?? null,
                             ]);
 
                             Notification::make()
                                 ->title('eRačun poslan')
-                                ->body('Račun ' . $r->broj . ' uspješno poslan na FINA.' .
-                                    ($rezultat['poruka_id'] ? ' ID: ' . $rezultat['poruka_id'] : ''))
+                                ->body('Račun '.$r->broj.' uspješno poslan na FINA.'.
+                                    ($rezultat['poruka_id'] ? ' ID: '.$rezultat['poruka_id'] : ''))
                                 ->success()
                                 ->send();
                         } catch (\Throwable $e) {
@@ -771,22 +778,22 @@ class RacunResource extends Resource
                     ->color(fn (Racun $r) => $r->fiskaliziran_at ? 'success' : 'warning')
                     ->iconButton()
                     ->tooltip(fn (Racun $r) => $r->fiskaliziran_at
-                        ? 'Fiskalizirano ' . $r->fiskaliziran_at->format('d.m.Y. H:i')
+                        ? 'Fiskalizirano '.$r->fiskaliziran_at->format('d.m.Y. H:i')
                         : 'Fiskaliziraj račun')
                     ->visible(fn (Racun $r) => FiskalizacijaService::trebaMFiskalizirati($r) && ! $r->jir)
                     ->requiresConfirmation()
                     ->modalHeading(fn (Racun $r) => $r->fiskaliziran_at ? 'Ponovo fiskaliziraj' : 'Fiskalizacija računa')
                     ->modalDescription(fn (Racun $r) => $r->fiskaliziran_at
-                        ? 'Račun je već fiskaliziran ' . $r->fiskaliziran_at->format('d.m.Y. H:i') . '. Želiš ponovo poslati na Poreznu upravu?'
-                        : 'Potvrdi slanje računa ' . $r->broj . ' na Poreznu upravu (PU).')
+                        ? 'Račun je već fiskaliziran '.$r->fiskaliziran_at->format('d.m.Y. H:i').'. Želiš ponovo poslati na Poreznu upravu?'
+                        : 'Potvrdi slanje računa '.$r->broj.' na Poreznu upravu (PU).')
                     ->action(function (Racun $r) {
                         try {
-                            $postavke = \App\Models\TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first();
+                            $postavke = TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first();
                             $demo = $postavke?->fiskalizacija_demo ?? app()->environment('local', 'testing');
                             $result = FiskalizacijaService::fiskaliziraj($r, $demo);
                             Notification::make()
                                 ->title('Račun fiskaliziran')
-                                ->body('ZKI: ' . substr($result['zki'], 0, 20) . '...')
+                                ->body('ZKI: '.substr($result['zki'], 0, 20).'...')
                                 ->success()
                                 ->send();
                         } catch (\Exception $e) {
@@ -844,8 +851,8 @@ class RacunResource extends Resource
                         ->action(function (Racun $r) {
                             try {
                                 $rez = EracunService::provjeriFiskalizaciju($r, TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first());
-                                Notification::make()->title('Status fiskalizacije: ' . ($rez['status'] ?? 'nepoznat'))
-                                    ->body(\Illuminate\Support\Str::limit(json_encode($rez['odgovor'], JSON_UNESCAPED_UNICODE), 400))
+                                Notification::make()->title('Status fiskalizacije: '.($rez['status'] ?? 'nepoznat'))
+                                    ->body(Str::limit(json_encode($rez['odgovor'], JSON_UNESCAPED_UNICODE), 400))
                                     ->info()->persistent()->send();
                             } catch (\Throwable $e) {
                                 Notification::make()->title('Provjera fiskalizacije nije uspjela')->body($e->getMessage())->danger()->send();
@@ -895,15 +902,40 @@ class RacunResource extends Resource
                 $r,
                 TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first(),
                 (float) $data['iznos'],
-                \Illuminate\Support\Carbon::parse($data['datum']),
+                Carbon::parse($data['datum']),
                 $data['nacin'] ?? 'T'
             );
             Notification::make()->title('Naplata prijavljena Poreznoj upravi')->success()->send();
         } catch (\Throwable $e) {
             Notification::make()->title('Račun je označen kao plaćen, ali prijava naplate nije uspjela')
-                ->body($e->getMessage() . ' Pokušaj ponovo gumbom s novčanicama u retku računa.')
+                ->body($e->getMessage().' Pokušaj ponovo gumbom s novčanicama u retku računa.')
                 ->danger()->persistent()->send();
         }
+    }
+
+    /**
+     * Klijent je uz podsjetnik pretplate dobio ponudu s barkodom: napomena da račun ne plaća još jednom.
+     * Ide u tekst prije potpisa (prije "Srdačan pozdrav" / "S poštovanjem"), inače na kraj; korisnik je vidi i može obrisati.
+     */
+    public static function dodajNapomenuOPonudi(string $poruka, Racun $r): string
+    {
+        $ponuda = Ponuda::where('tvrtka_id', $r->tvrtka_id)->where('klijent_id', $r->klijent_id)
+            ->whereNotNull('pretplata_id')->where('created_at', '>=', now()->subDays(120))
+            ->latest('id')->first();
+
+        if (! $ponuda) {
+            return $poruka;
+        }
+
+        $napomena = "Ako ste uplatu već izvršili po ponudi br. {$ponuda->broj}, ovaj račun je potvrda te uplate i ne trebate ga plaćati ponovno.";
+
+        if (preg_match('/\n\n(?=(Srdačan pozdrav|S poštovanjem|Lijep pozdrav|Pozdrav)\b)/u', $poruka, $m, PREG_OFFSET_CAPTURE)) {
+            $poz = $m[0][1];
+
+            return substr($poruka, 0, $poz)."\n\n".$napomena.substr($poruka, $poz);
+        }
+
+        return rtrim($poruka)."\n\n".$napomena;
     }
 
     protected static function generirajPdf(Racun $r): string
@@ -912,12 +944,13 @@ class RacunResource extends Resource
         $barkod = null;
         try {
             $barkod = Hub3Service::generirajBarkodBase64($r);
-        } catch (\Throwable) {}
+        } catch (\Throwable) {
+        }
 
         return Pdf::loadView('pdf.racun', [
-            'racun'        => $r,
-            'tvrtka'       => $r->tvrtka,
-            'klijent'      => $r->klijent,
+            'racun' => $r,
+            'tvrtka' => $r->tvrtka,
+            'klijent' => $r->klijent,
             'barkodBase64' => $barkod,
         ])->setPaper('a4')->output();
     }
@@ -930,9 +963,9 @@ class RacunResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListRacuni::route('/'),
+            'index' => Pages\ListRacuni::route('/'),
             'create' => Pages\CreateRacun::route('/create'),
-            'edit'   => Pages\EditRacun::route('/{record}/edit'),
+            'edit' => Pages\EditRacun::route('/{record}/edit'),
         ];
     }
 }
