@@ -583,7 +583,8 @@
             padding: 88px 6%;
             background: radial-gradient(ellipse 70% 80% at 50% 0%, rgba(43,169,155,.10) 0%, transparent 70%), var(--bg);
         }
-        .brojke-inner { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+        .brojke-inner { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+        @@media (max-width: 1100px) { .brojke-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 820px; } }
         .brojka {
             position: relative; overflow: hidden; background: var(--white);
             border: 1px solid var(--border); border-radius: 22px; padding: 34px 30px 30px;
@@ -1112,6 +1113,7 @@
         <div class="brojke-inner">
             @foreach ([
                 ['user-group', $brojke['korisnika'], '+', 'korisnika', 'obrtnika i malih tvrtki koristi plačko.app'],
+                ['document-text', $brojke['ponuda'] ?? 0, '+', 'izdanih ponuda', 'pripremljeno za kupce izravno iz aplikacije'],
                 ['document-check', $brojke['racuna'], '+', 'izdanih računa', 'izdano kupcima izravno iz aplikacije'],
                 ['gift', null, $cjenik[0]['cijena_prikaz'] ?? '0 €', 'Starter paket', 'za paušaliste, bez kreditne kartice, zauvijek'],
             ] as [$ikona, $broj, $sufiks, $naslov, $opis])

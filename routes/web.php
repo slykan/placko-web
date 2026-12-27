@@ -15,11 +15,12 @@ Route::get('/', function () {
     // Brojke za naslovnicu: stvarno stanje iz baze, zaokruženo naniže (prikaz "N+"), osvježava se svaki sat.
     // Ako baza nije dostupna, naslovnica se svejedno prikaže, samo bez brojki.
     try {
-        $brojke = \Illuminate\Support\Facades\Cache::remember('naslovnica-brojke', 3600, function () {
+        $brojke = \Illuminate\Support\Facades\Cache::remember('naslovnica-brojke-v2', 3600, function () {
             $dolje = fn (int $n) => $n < 20 ? $n : intdiv($n, $n < 1000 ? 10 : 100) * ($n < 1000 ? 10 : 100);
 
             return [
                 'korisnika' => $dolje(\App\Models\User::count()),
+                'ponuda' => $dolje(\App\Models\Ponuda::count()),
                 'racuna' => $dolje(\App\Models\Racun::where('status', '!=', 'nacrt')->count()),
             ];
         });
