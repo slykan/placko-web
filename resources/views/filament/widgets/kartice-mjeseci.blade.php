@@ -29,7 +29,13 @@
 
     <div class="pl-kartice pl-{{ count($kartice) }}">
         @foreach ($kartice as $k)
-            @php $max = max($k['mjeseci']) ?: 0; @endphp
+            @php
+                $max = max($k['mjeseci']) ?: 0;
+                // kartica može dati svoje razdoblje (npr. idućih 12 mjeseci): oznake, nazivi i indeks tekućeg mjeseca
+                $ozn = $k['oznake'] ?? $slova;
+                $naz = $k['nazivi'] ?? array_map(fn ($n) => $n . ' ' . $godina . '.', $naziviMj);
+                $tek = $k['tekuci'] ?? $trenutni;
+            @endphp
             <a href="{{ $k['url'] }}" class="pl-kartica">
                 <div class="pl-naslov">
                     <span>{{ $k['naslov'] }}</span>
@@ -38,20 +44,20 @@
                 <div class="pl-broj">{{ $k['broj'] }}</div>
                 <div class="pl-iznos" style="color: {{ $k['boja'] }}">{{ ($k['opis'] ?? '') !== '' ? $k['opis'] : $eur($k['iznos']) }}</div>
 
-                <div class="pl-graf" aria-label="{{ $k['naslov'] }} po mjesecima {{ $godina }}.">
+                <div class="pl-graf" aria-label="{{ $k['naslov'] }} po mjesecima">
                     @foreach ($k['mjeseci'] as $m => $v)
                         @if ($v > 0)
-                            <span class="pl-pun" title="{{ $naziviMj[$m - 1] }} {{ $godina }}.: {{ $k['brojMjesec'][$m] }} · {{ $eur($v) }}"
+                            <span class="pl-pun" title="{{ $naz[$m - 1] }}: {{ $k['brojMjesec'][$m] }} · {{ $eur($v) }}"
                                   style="height: {{ max(8, round($v / $max * 100)) }}%; background: {{ $k['boja'] }}; animation-delay: {{ ($m - 1) * 40 }}ms"></span>
                         @else
-                            <span title="{{ $naziviMj[$m - 1] }} {{ $godina }}.: nema"
-                                  style="height: {{ ($max > 0 && $m <= $trenutni) ? 5 : $sjena[$m - 1] }}%; background: {{ $m <= $trenutni ? 'rgba(148,163,184,.30)' : 'rgba(148,163,184,.15)' }}"></span>
+                            <span title="{{ $naz[$m - 1] }}: nema"
+                                  style="height: {{ ($max > 0 && $m <= $tek) ? 5 : $sjena[$m - 1] }}%; background: {{ $m <= $tek ? 'rgba(148,163,184,.30)' : 'rgba(148,163,184,.15)' }}"></span>
                         @endif
                     @endforeach
                 </div>
                 <div class="pl-mj">
-                    @foreach ($slova as $i => $s)
-                        @if ($i + 1 === $trenutni)<b>{{ $s }}</b>@else<span>{{ $s }}</span>@endif
+                    @foreach ($ozn as $i => $s)
+                        @if ($i + 1 === $tek)<b>{{ $s }}</b>@else<span>{{ $s }}</span>@endif
                     @endforeach
                 </div>
             </a>

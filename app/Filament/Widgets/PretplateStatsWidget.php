@@ -54,7 +54,27 @@ class PretplateStatsWidget extends Widget
             ];
         };
 
-        $obnove = $poMjesecima($aktivne, 'datum_isteka');
+        // obnove: idućih 12 mjeseci od tekućeg (aktivne po mjesecu isteka)
+        $nazivi = ['siječanj', 'veljača', 'ožujak', 'travanj', 'svibanj', 'lipanj', 'srpanj', 'kolovoz', 'rujan', 'listopad', 'studeni', 'prosinac'];
+        $obnove = [array_fill(1, 12, 0.0), array_fill(1, 12, 0)];
+        $oznake = [];
+        $naziviObnova = [];
+        $pocetak = now()->startOfMonth();
+        for ($i = 0; $i < 12; $i++) {
+            $mj = $pocetak->copy()->addMonths($i);
+            $oznake[] = $mj->month;
+            $naziviObnova[] = $nazivi[$mj->month - 1] . ' ' . $mj->year . '.';
+        }
+        foreach ($aktivne as $p) {
+            if (! $p->datum_isteka || $p->datum_isteka->lt($pocetak)) {
+                continue;
+            }
+            $i = ($p->datum_isteka->year - $pocetak->year) * 12 + $p->datum_isteka->month - $pocetak->month + 1;
+            if ($i >= 1 && $i <= 12) {
+                $obnove[0][$i] += (float) $p->ukupno;
+                $obnove[1][$i]++;
+            }
+        }
         $eur = fn ($v) => number_format($v, 2, ',', '.') . ' €';
 
         return [
@@ -64,12 +84,12 @@ class PretplateStatsWidget extends Widget
                 $kartica('Aktivne pretplate', $aktivne, 'datum_pocetka', '#22c55e', 'heroicon-o-arrow-path',
                     PretplataResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'aktivna']]]),
                     $eur($aktivne->sum('ukupno')) . ' / period'),
-                // graf: kad ističu aktivne pretplate (obnove) kroz godinu
+                // graf: obnove aktivnih pretplata u idućih 12 mjeseci
                 array_merge($kartica('Ističu za 30 dana', $uskoro, 'datum_isteka', $uskoro->count() > 0 ? '#f59e0b' : '#94a3b8',
                     'heroicon-o-exclamation-triangle',
                     PretplataResource::getUrl('index', ['tableFilters' => ['istice' => ['isActive' => true]]]),
                     $uskoro->count() > 0 ? 'Potrebna obnova · ' . $eur($uskoro->sum('ukupno')) : 'Nema obnova u idućih 30 dana')
-                    , ['mjeseci' => $obnove[0], 'brojMjesec' => $obnove[1]]),
+                    , ['mjeseci' => $obnove[0], 'brojMjesec' => $obnove[1], 'oznake' => $oznake, 'nazivi' => $naziviObnova, 'tekuci' => 1]),
                 $kartica('Neaktivne / Istekle', $neIs, 'datum_isteka', '#94a3b8', 'heroicon-o-x-circle',
                     PretplataResource::getUrl('index', ['tableFilters' => ['neaktivne_istekle' => ['isActive' => true]]]),
                     $neaktivne->count() . ' neaktivnih · ' . $istekle->count() . ' isteklih'),
