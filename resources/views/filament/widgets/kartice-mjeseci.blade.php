@@ -10,7 +10,7 @@
         .pl-kartice { display: grid; gap: 1rem; grid-template-columns: 1fr; }
         @media (min-width: 640px) { .pl-kartice { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (min-width: 1280px) { .pl-kartice { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-        .pl-kartica { display: block; border-radius: .75rem; padding: 1.1rem 1.25rem 1rem; background: #fff;
+        .pl-kartica { display: block; color: inherit; text-decoration: none; border-radius: .75rem; padding: 1.1rem 1.25rem 1rem; background: #fff;
             box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: 1px solid rgba(3,7,18,.06); transition: box-shadow .15s; }
         .pl-kartica:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
         .dark .pl-kartica { background: rgb(17 24 39); outline-color: rgba(255,255,255,.1); }
