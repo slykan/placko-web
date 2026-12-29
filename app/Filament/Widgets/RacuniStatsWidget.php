@@ -2,45 +2,71 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\PonudaResource;
 use App\Filament\Resources\RacunResource;
+use App\Models\Ponuda;
 use App\Models\Racun;
-use Filament\Widgets\StatsOverviewWidget as BaseWidget;
-use Filament\Widgets\StatsOverviewWidget\Stat;
+use Filament\Widgets\Widget;
 
-class RacuniStatsWidget extends BaseWidget
+/**
+ * Kartice Ponude / Izdani računi / Plaćeno / Neplaćeno: ukupni broj i iznos + stupci po mjesecima tekuće godine.
+ * Mjesec bez podataka prikazuje se kao blijedi sivi stupac, pa se graf popunjava kako dolaze mjeseci.
+ */
+class RacuniStatsWidget extends Widget
 {
     protected static ?int $sort = 1;
 
-    protected function getStats(): array
+    protected static string $view = 'filament.widgets.kartice-mjeseci';
+
+    protected int | string | array $columnSpan = 'full';
+
+    protected function getViewData(): array
     {
         $tvrtkaId = filament()->getTenant()?->id;
+        $godina = (int) now()->year;
 
-        $ukupno    = Racun::where('tvrtka_id', $tvrtkaId)->count();
-        $placeno   = Racun::where('tvrtka_id', $tvrtkaId)->whereNotNull('placen_at')->count();
-        $neplaceno = Racun::where('tvrtka_id', $tvrtkaId)->whereNull('placen_at')->count();
+        $racuni = Racun::where('tvrtka_id', $tvrtkaId)->get(['datum_izdavanja', 'ukupno', 'placen_at']);
+        $ponude = Ponuda::where('tvrtka_id', $tvrtkaId)->get(['datum_izdavanja', 'ukupno']);
 
-        $iznosUkupno    = Racun::where('tvrtka_id', $tvrtkaId)->sum('ukupno');
-        $iznosPlaceno   = Racun::where('tvrtka_id', $tvrtkaId)->whereNotNull('placen_at')->sum('ukupno');
-        $iznosNeplaceno = Racun::where('tvrtka_id', $tvrtkaId)->whereNull('placen_at')->sum('ukupno');
+        $kartica = function (string $naslov, $zapisi, string $boja, string $ikona, string $url, string $opis = '') use ($godina) {
+            $mjeseci = array_fill(1, 12, 0.0);
+            $broj = array_fill(1, 12, 0);
+            foreach ($zapisi as $z) {
+                if ($z->datum_izdavanja && (int) $z->datum_izdavanja->year === $godina) {
+                    $m = (int) $z->datum_izdavanja->month;
+                    $mjeseci[$m] += (float) $z->ukupno;
+                    $broj[$m]++;
+                }
+            }
+
+            return [
+                'naslov' => $naslov,
+                'broj' => $zapisi->count(),
+                'iznos' => (float) $zapisi->sum('ukupno'),
+                'opis' => $opis,
+                'boja' => $boja,
+                'ikona' => $ikona,
+                'url' => $url,
+                'mjeseci' => $mjeseci,
+                'brojMjesec' => $broj,
+            ];
+        };
+
+        $placeni = $racuni->whereNotNull('placen_at');
+        $neplaceni = $racuni->whereNull('placen_at');
 
         return [
-            Stat::make('Izdani računi', $ukupno)
-                ->description('Ukupno: ' . number_format($iznosUkupno, 2, ',', '.') . ' €')
-                ->descriptionIcon('heroicon-o-document-text')
-                ->color('primary')
-                ->url(RacunResource::getUrl('index', ['tableFilters' => null])),
-
-            Stat::make('Plaćeno', $placeno)
-                ->description(number_format($iznosPlaceno, 2, ',', '.') . ' €')
-                ->descriptionIcon('heroicon-o-check-circle')
-                ->color('success')
-                ->url(RacunResource::getUrl('index', ['tableFilters' => ['placeni' => ['isActive' => true]]])),
-
-            Stat::make('Neplaćeno', $neplaceno)
-                ->description(number_format($iznosNeplaceno, 2, ',', '.') . ' €')
-                ->descriptionIcon('heroicon-o-clock')
-                ->color($neplaceno > 0 ? 'danger' : 'gray')
-                ->url(RacunResource::getUrl('index', ['tableFilters' => ['neplaceni' => ['isActive' => true]]])),
+            'godina' => $godina,
+            'trenutni' => (int) now()->month,
+            'kartice' => [
+                $kartica('Ponude', $ponude, '#8b5cf6', 'heroicon-o-document-duplicate', PonudaResource::getUrl('index')),
+                $kartica('Izdani računi', $racuni, '#0ea5e9', 'heroicon-o-document-text',
+                    RacunResource::getUrl('index', ['tableFilters' => null])),
+                $kartica('Plaćeno', $placeni, '#22c55e', 'heroicon-o-check-circle',
+                    RacunResource::getUrl('index', ['tableFilters' => ['placeni' => ['isActive' => true]]])),
+                $kartica('Neplaćeno', $neplaceni, $neplaceni->count() > 0 ? '#ef4444' : '#94a3b8', 'heroicon-o-clock',
+                    RacunResource::getUrl('index', ['tableFilters' => ['neplaceni' => ['isActive' => true]]])),
+            ],
         ];
     }
 }
