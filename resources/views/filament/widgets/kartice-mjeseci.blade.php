@@ -1,6 +1,6 @@
 <x-filament-widgets::widget>
     @php
-        $slova = ['S', 'V', 'O', 'T', 'S', 'L', 'S', 'K', 'R', 'L', 'S', 'P'];
+        $slova = range(1, 12);
         $naziviMj = ['siječanj', 'veljača', 'ožujak', 'travanj', 'svibanj', 'lipanj', 'srpanj', 'kolovoz', 'rujan', 'listopad', 'studeni', 'prosinac'];
         // visine blijedih stupaca dok mjesec nema podataka (samo ukras)
         $sjena = [34, 48, 40, 58, 46, 66, 52, 62, 50, 72, 60, 78];
@@ -9,7 +9,7 @@
     <style>
         .pl-kartice { display: grid; gap: 1rem; grid-template-columns: 1fr; }
         @media (min-width: 640px) { .pl-kartice { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (min-width: 1280px) { .pl-kartice { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (min-width: 1280px) { .pl-kartice { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pl-kartice.pl-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         .pl-kartica { display: block; color: inherit; text-decoration: none; border-radius: .75rem; padding: 1.1rem 1.25rem 1rem; background: #fff;
             box-shadow: 0 1px 2px rgba(0,0,0,.05); outline: 1px solid rgba(3,7,18,.06); transition: box-shadow .15s; }
         .pl-kartica:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
@@ -27,7 +27,7 @@
         .pl-graf span.pl-pun { transform-origin: bottom; animation: pl-rast .6s ease-out both; }
     </style>
 
-    <div class="pl-kartice">
+    <div class="pl-kartice pl-{{ count($kartice) }}">
         @foreach ($kartice as $k)
             @php $max = max($k['mjeseci']) ?: 0; @endphp
             <a href="{{ $k['url'] }}" class="pl-kartica">
@@ -36,7 +36,7 @@
                     <x-filament::icon :icon="$k['ikona']" style="width:1.15rem;height:1.15rem;color:{{ $k['boja'] }}" />
                 </div>
                 <div class="pl-broj">{{ $k['broj'] }}</div>
-                <div class="pl-iznos" style="color: {{ $k['boja'] }}">{{ $eur($k['iznos']) }}</div>
+                <div class="pl-iznos" style="color: {{ $k['boja'] }}">{{ ($k['opis'] ?? '') !== '' ? $k['opis'] : $eur($k['iznos']) }}</div>
 
                 <div class="pl-graf" aria-label="{{ $k['naslov'] }} po mjesecima {{ $godina }}.">
                     @foreach ($k['mjeseci'] as $m => $v)

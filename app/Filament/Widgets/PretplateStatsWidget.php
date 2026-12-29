@@ -4,45 +4,76 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Resources\PretplataResource;
 use App\Models\Pretplata;
-use Filament\Widgets\StatsOverviewWidget as BaseWidget;
-use Filament\Widgets\StatsOverviewWidget\Stat;
+use Filament\Widgets\Widget;
 
-class PretplateStatsWidget extends BaseWidget
+/**
+ * Kartice pretplata u istom izgledu kao računi: broj + stupci po mjesecima tekuće godine.
+ * Aktivne po mjesecu početka, "Ističu" po mjesecu isteka (raspored obnova), neaktivne/istekle po mjesecu isteka.
+ */
+class PretplateStatsWidget extends Widget
 {
     protected static ?int $sort = 2;
 
-    protected function getStats(): array
+    protected static string $view = 'filament.widgets.kartice-mjeseci';
+
+    protected int | string | array $columnSpan = 'full';
+
+    protected function getViewData(): array
     {
         $tvrtkaId = filament()->getTenant()?->id;
+        $godina = (int) now()->year;
 
-        $aktivne   = Pretplata::where('tvrtka_id', $tvrtkaId)->where('status', 'aktivna')->count();
-        $neaktivne = Pretplata::where('tvrtka_id', $tvrtkaId)->where('status', 'neaktivna')->count();
-        $istekle   = Pretplata::where('tvrtka_id', $tvrtkaId)->where('status', 'istekla')->count();
-        $uskoro    = Pretplata::where('tvrtka_id', $tvrtkaId)
-            ->where('status', 'aktivna')
-            ->whereDate('datum_isteka', '<=', now()->addDays(30))
-            ->count();
+        $sve = Pretplata::where('tvrtka_id', $tvrtkaId)->get(['status', 'datum_pocetka', 'datum_isteka', 'ukupno']);
+        $aktivne = $sve->where('status', 'aktivna');
+        $uskoro = $aktivne->filter(fn ($p) => $p->datum_isteka && $p->datum_isteka->lte(now()->addDays(30)->endOfDay()));
+        $neaktivne = $sve->where('status', 'neaktivna');
+        $istekle = $sve->where('status', 'istekla');
+        $neIs = $neaktivne->concat($istekle);
 
-        $iznosAktivne = Pretplata::where('tvrtka_id', $tvrtkaId)->where('status', 'aktivna')->sum('ukupno');
+        $poMjesecima = function ($zapisi, string $polje) use ($godina) {
+            $iznos = array_fill(1, 12, 0.0);
+            $broj = array_fill(1, 12, 0);
+            foreach ($zapisi as $z) {
+                $d = $z->{$polje};
+                if ($d && (int) $d->year === $godina) {
+                    $iznos[(int) $d->month] += (float) $z->ukupno;
+                    $broj[(int) $d->month]++;
+                }
+            }
+
+            return [$iznos, $broj];
+        };
+
+        $kartica = function (string $naslov, $zapisi, string $polje, string $boja, string $ikona, string $url, string $opis) use ($poMjesecima) {
+            [$iznos, $broj] = $poMjesecima($zapisi, $polje);
+
+            return [
+                'naslov' => $naslov, 'broj' => $zapisi->count(), 'iznos' => (float) $zapisi->sum('ukupno'),
+                'opis' => $opis, 'boja' => $boja, 'ikona' => $ikona, 'url' => $url,
+                'mjeseci' => $iznos, 'brojMjesec' => $broj,
+            ];
+        };
+
+        $obnove = $poMjesecima($aktivne, 'datum_isteka');
+        $eur = fn ($v) => number_format($v, 2, ',', '.') . ' €';
 
         return [
-            Stat::make('Aktivne pretplate', $aktivne)
-                ->description(number_format($iznosAktivne, 2, ',', '.') . ' € / period')
-                ->descriptionIcon('heroicon-o-arrow-path')
-                ->color('success')
-                ->url(PretplataResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'aktivna']]])),
-
-            Stat::make('Ističu za 30 dana', $uskoro)
-                ->description('Potrebna obnova')
-                ->descriptionIcon('heroicon-o-exclamation-triangle')
-                ->color($uskoro > 0 ? 'warning' : 'gray')
-                ->url(PretplataResource::getUrl('index', ['tableFilters' => ['istice' => ['isActive' => true]]])),
-
-            Stat::make('Neaktivne / Istekle', $neaktivne + $istekle)
-                ->description("{$neaktivne} neaktivnih · {$istekle} isteklih")
-                ->descriptionIcon('heroicon-o-x-circle')
-                ->color('gray')
-                ->url(PretplataResource::getUrl('index', ['tableFilters' => ['neaktivne_istekle' => ['isActive' => true]]])),
+            'godina' => $godina,
+            'trenutni' => (int) now()->month,
+            'kartice' => [
+                $kartica('Aktivne pretplate', $aktivne, 'datum_pocetka', '#22c55e', 'heroicon-o-arrow-path',
+                    PretplataResource::getUrl('index', ['tableFilters' => ['status' => ['value' => 'aktivna']]]),
+                    $eur($aktivne->sum('ukupno')) . ' / period'),
+                // graf: kad ističu aktivne pretplate (obnove) kroz godinu
+                array_merge($kartica('Ističu za 30 dana', $uskoro, 'datum_isteka', $uskoro->count() > 0 ? '#f59e0b' : '#94a3b8',
+                    'heroicon-o-exclamation-triangle',
+                    PretplataResource::getUrl('index', ['tableFilters' => ['istice' => ['isActive' => true]]]),
+                    $uskoro->count() > 0 ? 'Potrebna obnova · ' . $eur($uskoro->sum('ukupno')) : 'Nema obnova u idućih 30 dana')
+                    , ['mjeseci' => $obnove[0], 'brojMjesec' => $obnove[1]]),
+                $kartica('Neaktivne / Istekle', $neIs, 'datum_isteka', '#94a3b8', 'heroicon-o-x-circle',
+                    PretplataResource::getUrl('index', ['tableFilters' => ['neaktivne_istekle' => ['isActive' => true]]]),
+                    $neaktivne->count() . ' neaktivnih · ' . $istekle->count() . ' isteklih'),
+            ],
         ];
     }
 }
