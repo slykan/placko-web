@@ -8,7 +8,7 @@
             <a href="{{ 'placko://auth/google?'.http_build_query(['code' => $code, 'state' => $state]) }}" style="display:inline-block;background:#2ba99b;color:white;padding:16px 24px;border-radius:12px;text-decoration:none">Vrati se u Plačko</a>
             <p style="font-size:14px">Poveznica vrijedi jednu minutu. Ako je istekla, ponovno pokrenite prijavu iz aplikacije.</p>
         @else
-            <p>Google prijava nije dovršena. Vratite se u Plačko i pokušajte ponovno.</p>
+            <p>{{ !empty($bezRacuna) ? 'Za ovaj Google račun ne postoji Plačko račun. Vratite se u Plačko i prijavite se postojećim računom.' : 'Google prijava nije dovršena. Vratite se u Plačko i pokušajte ponovno.' }}</p>
             <a href="placko://auth/google?error=cancelled">Vrati se u Plačko</a>
         @endif
     </main>

@@ -125,7 +125,7 @@ class AppleLogin
     }
 
     /** Pronađi ili otvori račun. Ime Apple šalje samo pri prvoj prijavi; novi račun dobije pozdravni mail (User::booted). */
-    public static function user(array $claims, ?string $ime, ?string $refresh): User
+    public static function user(array $claims, ?string $ime, ?string $refresh, bool $smijeNovi = true): User
     {
         $sub = (string) $claims['sub'];
         $email = isset($claims['email']) ? mb_strtolower((string) $claims['email']) : null;
@@ -141,6 +141,9 @@ class AppleLogin
             return $user;
         }
 
+        if (! $smijeNovi) {
+            throw new \App\Exceptions\NemaRacuna('Za ovaj Apple ID ne postoji Plačko račun.');
+        }
         if (! $email) {
             throw new \RuntimeException('Apple nije poslao e-mail adresu.');
         }

@@ -30,7 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(\App\Filament\Pages\Auth\Login::class)
-            ->registration(\App\Filament\Pages\Auth\Register::class)
+            ->registration(\App\Support\Aplikacija::bezRegistracije() ? null : \App\Filament\Pages\Auth\Register::class)
             ->colors([
                 'primary' => Color::hex('#2ba99b'),
             ])
@@ -54,7 +54,7 @@ class AdminPanelProvider extends PanelProvider
             // Zvono s novostima (objave kategorije "novosti") lijevo od korisničkog izbornika
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Blade::render('@livewire(\'novosti-zvono\')'))
             ->tenant(Tvrtka::class, slugAttribute: 'id')
-            ->tenantRegistration(\App\Filament\Pages\RegisterTvrtka::class)
+            ->tenantRegistration(\App\Support\Aplikacija::bezRegistracije() ? null : \App\Filament\Pages\RegisterTvrtka::class)
             // Administrator je zadnja grupa u izborniku (vidljiva samo adminima)
             ->navigationGroups(['Skladište', 'Administrator'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')

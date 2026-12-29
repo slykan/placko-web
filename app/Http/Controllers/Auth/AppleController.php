@@ -40,7 +40,9 @@ class AppleController extends Controller
                 : null;
             // ime (samo pri prvoj prijavi) dolazi kao JSON u polju "user"
             $u = json_decode((string) $request->input('user'), true) ?: [];
-            $user = AppleLogin::user($claims, trim(($u['name']['firstName'] ?? '').' '.($u['name']['lastName'] ?? '')), $refresh);
+            $user = AppleLogin::user($claims, trim(($u['name']['firstName'] ?? '').' '.($u['name']['lastName'] ?? '')), $refresh, ! \App\Support\Aplikacija::bezRegistracije());
+        } catch (\App\Exceptions\NemaRacuna $e) {
+            return redirect('/admin/login')->withErrors(['email' => $e->getMessage()]);
         } catch (\Throwable $e) {
             report($e);
 
@@ -69,7 +71,9 @@ class AppleController extends Controller
             $refresh = ! empty($data['authorization_code'])
                 ? AppleLogin::refreshToken($data['authorization_code'], config('services.apple.bundle_id'), null)
                 : null;
-            $user = AppleLogin::user($claims, $data['ime'] ?? null, $refresh);
+            $user = AppleLogin::user($claims, $data['ime'] ?? null, $refresh, ! \App\Support\Aplikacija::bezRegistracije());
+        } catch (\App\Exceptions\NemaRacuna $e) {
+            return response()->json(['ok' => false, 'poruka' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
             report($e);
 

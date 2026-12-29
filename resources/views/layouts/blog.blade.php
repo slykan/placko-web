@@ -265,6 +265,10 @@
             .footer-hr-badge { align-items: center; }
         }
     </style>
+@if (\App\Support\Aplikacija::bezRegistracije())
+{{-- iPhone/iPad aplikacija: bez registracije (App Store 3.1.1) – poveznice na registraciju se ne prikazuju --}}
+<style>a[href="/admin/register"],a[href$="/admin/register"]{display:none!important}</style>
+@endif
 </head>
 <body>
 

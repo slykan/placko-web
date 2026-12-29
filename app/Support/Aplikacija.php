@@ -27,6 +27,15 @@ class Aplikacija
         return self::ios();
     }
 
+    /**
+     * Bez otvaranja novih računa i tvrtki (App Store 3.1.1, odbijeno 29.12.2026.): u iPhone/iPad aplikaciji
+     * nema registracije, dodavanja tvrtke ni novog računa preko Google/Apple prijave – samo prijava u postojeći račun.
+     */
+    public static function bezRegistracije(): bool
+    {
+        return self::ios();
+    }
+
     public static function android(): bool
     {
         return self::da() && ! self::ios();

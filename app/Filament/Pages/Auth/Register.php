@@ -12,6 +12,13 @@ class Register extends BaseRegister
 
     public string $turnstileToken = '';
 
+    public function mount(): void
+    {
+        // iPhone/iPad aplikacija: nema registracije (App Store 3.1.1)
+        abort_if(\App\Support\Aplikacija::bezRegistracije(), 404);
+        parent::mount();
+    }
+
     public function register(): ?RegistrationResponse
     {
         try {

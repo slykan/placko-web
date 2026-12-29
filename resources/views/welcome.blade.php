@@ -711,6 +711,10 @@
             .footer-hr-badge { align-items: center; }
         }
     </style>
+@if (\App\Support\Aplikacija::bezRegistracije())
+{{-- iPhone/iPad aplikacija: bez registracije (App Store 3.1.1) – poveznice na registraciju se ne prikazuju --}}
+<style>a[href="/admin/register"],a[href$="/admin/register"]{display:none!important}</style>
+@endif
 </head>
 <body>
 
@@ -971,8 +975,13 @@
         <div class="steps">
             <div class="step">
                 <div class="step-num">1</div>
+                @if (\App\Support\Aplikacija::bezRegistracije())
+                <h3>Podaci o obrtu</h3>
+                <p>Unesi podatke o svom obrtu ili tvrtki — naziv, OIB, IBAN, logo.</p>
+                @else
                 <h3>Registracija</h3>
                 <p>Kreiraj besplatan račun, unesi podatke o svom obrtu ili tvrtki — naziv, OIB, IBAN, logo.</p>
+                @endif
             </div>
             <div class="step">
                 <div class="step-num">2</div>
@@ -1183,6 +1192,7 @@
 </section>
 
 <!-- ══ FINAL CTA ═══════════════════════════════════════ -->
+@unless (\App\Support\Aplikacija::bezRegistracije())
 <section class="cta-section">
     <div class="section-inner">
         <div class="cta-card">
@@ -1192,6 +1202,7 @@
         </div>
     </div>
 </section>
+@endunless
 
 <!-- ══ FOOTER ══════════════════════════════════════════ -->
 <footer>

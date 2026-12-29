@@ -25,11 +25,12 @@ class RegisterTvrtka extends RegisterTenant
     /** Starter paket ima jednu tvrtku; više tvrtki imaju Pro i Business. */
     public static function canView(): bool
     {
-        return (bool) auth()->user()?->mozeDodatiTvrtku();
+        return ! \App\Support\Aplikacija::bezRegistracije() && (bool) auth()->user()?->mozeDodatiTvrtku();
     }
 
     public function mount(): void
     {
+        abort_if(\App\Support\Aplikacija::bezRegistracije(), 404);
         $user = auth()->user();
 
         if ($user && ! $user->mozeDodatiTvrtku()) {

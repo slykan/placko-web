@@ -21,6 +21,8 @@ class MobileGoogleController extends Controller
         ]);
         $launch = URL::temporarySignedRoute('auth.mobile.google.launch', now()->addMinutes(10), [
             'state' => $state,
+            // iPhone aplikacija: Google prijava samo u postojeći račun (potpisano, ne može se promijeniti)
+            'bez_novog' => \App\Support\Aplikacija::bezRegistracije() ? 1 : 0,
         ]);
 
         return response()->view('auth.mobile-google-prepare', compact('launch'))
@@ -31,6 +33,7 @@ class MobileGoogleController extends Controller
     {
         $data = $request->validate(['state' => ['required', 'regex:/\A[a-f0-9]{64}\z/']]);
         $request->session()->put('mobile_google_browser_state', $data['state']);
+        $request->session()->put('google_bez_novog', $request->boolean('bez_novog'));
 
         return Socialite::driver('google')->redirect();
     }
