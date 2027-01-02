@@ -123,6 +123,18 @@ class UlazniEracunResource extends Resource
                     ]),
             ])
             ->actions([
+                Tables\Actions\Action::make('preuzmi_pdf')
+                    ->label('PDF')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->iconButton()
+                    ->tooltip('Preuzmi PDF računa')
+                    ->visible(fn (UlazniEracun $r) => $r->pdf_putanja && \Illuminate\Support\Facades\Storage::disk('local')->exists($r->pdf_putanja))
+                    ->action(fn (UlazniEracun $r) => \Illuminate\Support\Facades\Storage::disk('local')->download(
+                        $r->pdf_putanja,
+                        'eRacun_ulazni_' . preg_replace('/[^A-Za-z0-9._-]+/', '-', $r->broj_racuna ?? (string) $r->id) . '.pdf'
+                    )),
+
                 Tables\Actions\Action::make('preuzmi_xml')
                     ->label('XML')
                     ->icon('heroicon-o-code-bracket')
@@ -133,7 +145,7 @@ class UlazniEracunResource extends Resource
                     ->action(function (UlazniEracun $r) {
                         return response()->streamDownload(
                             fn () => print($r->xml),
-                            'eRacun_ulazni_' . ($r->broj_racuna ?? $r->id) . '.xml',
+                            'eRacun_ulazni_' . preg_replace('/[^A-Za-z0-9._-]+/', '-', $r->broj_racuna ?? (string) $r->id) . '.xml',
                             ['Content-Type' => 'application/xml']
                         );
                     }),

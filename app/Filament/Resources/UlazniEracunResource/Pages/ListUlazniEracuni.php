@@ -10,6 +10,7 @@ use App\Services\EracunService;
 use Filament\Actions;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -23,13 +24,39 @@ class ListUlazniEracuni extends ListRecords
     public function mount(): void
     {
         parent::mount();
+        $this->javiRezultatDohvata();
+    }
 
-        $kljuc = 'eracun-dohvat-'.filament()->getTenant()->id;
-        $rez = Cache::get($kljuc);
+    /** Dok dohvat traje, tablica se sama osvježava svakih 4 s; kad završi, stiže obavijest bez ručnog osvježavanja. */
+    public function table(Table $table): Table
+    {
+        return parent::table($table)->poll(function (): ?string {
+            if ($this->dohvatUTijeku()) {
+                return '4s';
+            }
+            $this->javiRezultatDohvata();
+
+            return null;
+        });
+    }
+
+    private function kljucDohvata(): string
+    {
+        return 'eracun-dohvat-'.filament()->getTenant()->id;
+    }
+
+    private function dohvatUTijeku(): bool
+    {
+        return (Cache::get($this->kljucDohvata())['stanje'] ?? '') === 'u_tijeku';
+    }
+
+    private function javiRezultatDohvata(): void
+    {
+        $rez = Cache::get($this->kljucDohvata());
         if (! $rez || ($rez['stanje'] ?? '') === 'u_tijeku') {
             return;
         }
-        Cache::forget($kljuc);
+        Cache::forget($this->kljucDohvata());
 
         $n = Notification::make();
         if ($rez['stanje'] === 'greska') {
@@ -44,7 +71,7 @@ class ListUlazniEracuni extends ListRecords
     {
         $tvrtkaId = filament()->getTenant()->id;
         if ((Cache::get('eracun-dohvat-'.$tvrtkaId)['stanje'] ?? '') === 'u_tijeku') {
-            return 'Provjera na FINA-i je u tijeku… osvježite stranicu za minutu-dvije.';
+            return 'Provjera na FINA-i je u tijeku… popis će se sam osvježiti kad FINA odgovori (1–2 min).';
         }
 
         $p = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->first();
@@ -77,7 +104,7 @@ class ListUlazniEracuni extends ListRecords
 
                     if ((Cache::get($kljuc)['stanje'] ?? '') === 'u_tijeku') {
                         Notification::make()->title('Provjera je već u tijeku')
-                            ->body('Osvježite stranicu za minutu-dvije.')->info()->send();
+                            ->body('Popis će se sam osvježiti kad FINA odgovori.')->info()->send();
 
                         return;
                     }
@@ -113,7 +140,7 @@ class ListUlazniEracuni extends ListRecords
 
                     Notification::make()
                         ->title('Provjera pokrenuta')
-                        ->body('FINA odgovara sporo (1–2 min). Osvježite stranicu za minutu-dvije; za nove eRačune stiže i mail.')
+                        ->body('FINA odgovara sporo (1–2 min), popis će se sam osvježiti kad odgovori; za nove eRačune stiže i mail.')
                         ->info()
                         ->send();
                 }),

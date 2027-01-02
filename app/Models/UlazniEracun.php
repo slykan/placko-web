@@ -22,6 +22,7 @@ class UlazniEracun extends Model
         'status',
         'napomena',
         'xml',
+        'pdf_putanja',
         'primljeno_at',
     ];
 

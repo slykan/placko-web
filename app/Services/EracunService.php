@@ -245,11 +245,15 @@ class EracunService
         $lista  = $listResponse->json() ?? [];
         static::provjeriFinaOdgovor($lista, 'FINA nije vratila primljene eRačune');
         $stavke = $lista['b2BIncomingInvoiceList']['b2BIncomingInvoice'] ?? [];
+        if (isset($stavke['invoiceID']) || isset($stavke['idDokumenta'])) {
+            $stavke = [$stavke]; // jedan račun zna doći kao objekt, ne lista
+        }
         $novi    = 0;
         $ukupno  = count($stavke);
 
         foreach ($stavke as $stavka) {
-            $finaId = $stavka['idDokumenta'] ?? $stavka['id'] ?? null;
+            // FINA B2B vraća invoiceID; stara imena ostaju kao rezerva
+            $finaId = $stavka['invoiceID'] ?? $stavka['idDokumenta'] ?? $stavka['id'] ?? null;
 
             if (! $finaId) {
                 continue;
@@ -265,7 +269,7 @@ class EracunService
             $detaljTijelo = [
                 'okolina'     => $okolina,
                 'idPoruke'    => (string) Str::uuid(),
-                'idDokumenta' => $finaId,
+                'idDokumenta' => (int) $finaId,
                 'idKupca'     => '9934:' . $tvrtka->oib,
             ];
             if ($postavke->eracun_jks_uuid) {
@@ -279,32 +283,75 @@ class EracunService
             $detalj = $detaljResponse->ok() ? ($detaljResponse->json() ?? []) : [];
             static::provjeriFinaOdgovor($detalj, 'FINA nije vratila eRačun ' . $finaId);
 
-            // XML može biti u xmlContent ili xmlRacun polju
-            $xml = $detalj['xmlContent'] ?? $detalj['xmlRacun'] ?? $detalj['xml'] ?? null;
+            // FINA: b2BIncomingInvoice.incomingInvoiceEnvelope.{invoiceEnvelope|creditNoteEnvelope|pdfDocument} (base64)
+            $omot = $detalj['b2BIncomingInvoice']['incomingInvoiceEnvelope'] ?? [];
+            $xml  = static::izBase64($omot['invoiceEnvelope'] ?? $omot['creditNoteEnvelope'] ?? null)
+                ?? $detalj['xmlContent'] ?? $detalj['xmlRacun'] ?? $detalj['xml'] ?? null;
+            $pdf  = static::izBase64($omot['pdfDocument'] ?? null);
 
-            // Pokušaj parsirati iz XML-a ako ga ima
             $podaci = $xml ? static::parsirajUlazniXml($xml) : [];
 
-            // Fallback na JSON polja iz odgovora
-            UlazniEracun::create([
+            $eracun = UlazniEracun::create([
                 'tvrtka_id'       => $postavke->tvrtka_id,
                 'fina_id'         => (string) $finaId,
-                'broj_racuna'     => $stavka['idDokumentaDobavljaca'] ?? $detalj['idDokumentaDobavljaca'] ?? $podaci['broj_racuna'] ?? null,
-                'dobavljac_naziv' => $stavka['nazivDobavljaca'] ?? $detalj['nazivDobavljaca'] ?? $podaci['dobavljac_naziv'] ?? null,
-                'dobavljac_oib'   => $stavka['oibDobavljaca'] ?? $detalj['oibDobavljaca'] ?? $podaci['dobavljac_oib'] ?? null,
-                'datum_izdavanja' => $stavka['datumIzdavanja'] ?? $detalj['datumIzdavanja'] ?? $podaci['datum_izdavanja'] ?? null,
-                'datum_dospijeca' => $stavka['datumDospijeca'] ?? $detalj['datumDospijeca'] ?? $podaci['datum_dospijeca'] ?? null,
-                'iznos'           => $stavka['iznos'] ?? $detalj['iznos'] ?? $podaci['iznos'] ?? 0,
-                'valuta'          => $stavka['valuta'] ?? $detalj['valuta'] ?? $podaci['valuta'] ?? 'EUR',
+                'broj_racuna'     => $podaci['broj_racuna'] ?? $stavka['supplierInvoiceID'] ?? $stavka['idDokumentaDobavljaca'] ?? null,
+                'dobavljac_naziv' => $podaci['dobavljac_naziv'] ?? $stavka['supplierRegistrationName'] ?? $stavka['nazivDobavljaca'] ?? null,
+                'dobavljac_oib'   => $podaci['dobavljac_oib'] ?? static::samoOib($stavka['supplierID'] ?? $stavka['oibDobavljaca'] ?? null),
+                'datum_izdavanja' => $podaci['datum_izdavanja'] ?? static::finaDatum($stavka['invoiceIssueDate'] ?? null) ?? $stavka['datumIzdavanja'] ?? null,
+                'datum_dospijeca' => $podaci['datum_dospijeca'] ?? $stavka['datumDospijeca'] ?? null,
+                'iznos'           => ($podaci['iznos'] ?? 0) ?: ($stavka['invoicePayableAmount'] ?? $stavka['iznos'] ?? 0),
+                'valuta'          => $podaci['valuta'] ?? $stavka['valuta'] ?? 'EUR',
                 'status'          => 'nova',
                 'xml'             => $xml,
                 'primljeno_at'    => now(),
             ]);
 
+            if ($pdf !== null && str_starts_with($pdf, '%PDF')) {
+                $putanja = 'eracuni/ulazni/' . $postavke->tvrtka_id . '/' . $eracun->id . '.pdf';
+                \Illuminate\Support\Facades\Storage::disk('local')->put($putanja, $pdf);
+                $eracun->update(['pdf_putanja' => $putanja]);
+            }
+
             $novi++;
         }
 
         return ['novi' => $novi, 'ukupno' => $ukupno];
+    }
+
+    private static function izBase64(?string $s): ?string
+    {
+        if ($s === null || $s === '') {
+            return null;
+        }
+        if (str_starts_with(ltrim($s), '<')) {
+            return $s;
+        }
+        $d = base64_decode($s, true);
+
+        return $d === false ? null : $d;
+    }
+
+    /** "9934:92963223473" / "HR92963223473" → "92963223473" */
+    private static function samoOib(?string $s): ?string
+    {
+        if (! $s) {
+            return null;
+        }
+
+        return preg_match('/(\d{11})$/', trim($s), $m) ? $m[1] : null;
+    }
+
+    /** FINA šalje ponoć po našem vremenu u UTC-u (2026-12-30T23:00Z = 31.12.2026.) */
+    private static function finaDatum(?string $s): ?string
+    {
+        if (! $s) {
+            return null;
+        }
+        try {
+            return \Illuminate\Support\Carbon::parse($s)->setTimezone('Europe/Zagreb')->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -646,14 +693,18 @@ class EracunService
 
             $get = fn (string $q) => $xpath->evaluate('string(' . $q . ')', $dom);
 
+            $oib = $get('/*/cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID')
+                ?: $get('/*/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:CompanyID');
+
             return [
-                'broj_racuna'     => $get('//cbc:ID') ?: null,
-                'datum_izdavanja' => $get('//cbc:IssueDate') ?: null,
-                'datum_dospijeca' => $get('//cac:PaymentMeans/cbc:PaymentDueDate') ?: null,
+                'broj_racuna'     => $get('/*/cbc:ID') ?: null,
+                'datum_izdavanja' => $get('/*/cbc:IssueDate') ?: null,
+                'datum_dospijeca' => ($get('/*/cbc:DueDate') ?: $get('//cac:PaymentMeans/cbc:PaymentDueDate')) ?: null,
                 'iznos'           => (float) ($get('//cac:LegalMonetaryTotal/cbc:PayableAmount') ?: 0),
-                'valuta'          => $get('//cbc:DocumentCurrencyCode') ?: 'EUR',
-                'dobavljac_naziv' => $get('//cac:AccountingSupplierParty/cac:Party/cac:PartyName/cbc:Name') ?: null,
-                'dobavljac_oib'   => $get('//cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID') ?: null,
+                'valuta'          => $get('/*/cbc:DocumentCurrencyCode') ?: 'EUR',
+                'dobavljac_naziv' => ($get('/*/cac:AccountingSupplierParty/cac:Party/cac:PartyName/cbc:Name')
+                    ?: $get('/*/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName')) ?: null,
+                'dobavljac_oib'   => static::samoOib($oib),
             ];
         } catch (\Throwable) {
             return [];
