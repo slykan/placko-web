@@ -872,7 +872,7 @@ class EracunService
         $datumIsporuke  = $racun->datum_isporuke?->format('Y-m-d') ?? $datumIzdavanja;
         $vrijemeIzd     = $racun->vrijeme_izdavanja
             ? (is_string($racun->vrijeme_izdavanja)
-                ? $racun->vrijeme_izdavanja
+                ? date('H:i:s', strtotime($racun->vrijeme_izdavanja)) // FINA XSD traži HH:MM:SS
                 : $racun->vrijeme_izdavanja->format('H:i:s'))
             : '00:00:00';
 
@@ -1115,7 +1115,7 @@ class EracunService
         }
 
         $vrijemeIzd = $racun->vrijeme_izdavanja
-            ? (is_string($racun->vrijeme_izdavanja) ? $racun->vrijeme_izdavanja : $racun->vrijeme_izdavanja->format('H:i:s'))
+            ? (is_string($racun->vrijeme_izdavanja) ? date('H:i:s', strtotime($racun->vrijeme_izdavanja)) : $racun->vrijeme_izdavanja->format('H:i:s'))
             : '00:00:00';
 
         // ── DOM ──────────────────────────────────────────────────────────────
