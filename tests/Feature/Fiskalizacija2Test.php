@@ -32,7 +32,7 @@ class Fiskalizacija2Test extends TestCase
         $this->tvrtka->users()->attach($user);
         $this->actingAs($user);
         Filament::setTenant($this->tvrtka);
-        TvrtkaPostavke::create(['tvrtka_id' => $this->tvrtka->id, 'eracun_aktivan' => true, 'eracun_demo' => true, 'eracun_middleware_url' => 'http://mw.test']);
+        TvrtkaPostavke::create(['tvrtka_id' => $this->tvrtka->id, 'eracun_aktivan' => true, 'eracun_demo' => true, 'eracun_middleware_url' => 'http://mw.test', 'eracun_jks_uuid' => '62c81250-8cfc-4605-9627-e9a52231b869']);
         $klijent = Klijent::create(['tvrtka_id' => $this->tvrtka->id, 'naziv' => 'Kupac d.o.o.', 'oib' => '69435151530']);
         $usluga = Usluga::create(['tvrtka_id' => $this->tvrtka->id, 'naziv' => 'Izrada aplikacije', 'kpd' => $kpdUsluge, 'jedinica_mjere' => 'sat', 'cijena' => 100]);
         $racun = Racun::create([

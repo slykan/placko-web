@@ -16,7 +16,7 @@ class EracunFiskalizacijaStatus extends Command
 
     public function handle(): int
     {
-        $postavke = TvrtkaPostavke::where('eracun_aktivan', true)->whereNotNull('eracun_middleware_url')->get()->keyBy('tvrtka_id');
+        $postavke = TvrtkaPostavke::where('eracun_aktivan', true)->whereNotNull('eracun_jks_uuid')->get()->keyBy('tvrtka_id');
         if ($postavke->isEmpty()) {
             return self::SUCCESS;
         }

@@ -21,7 +21,7 @@ class EracunDohvatPrimljenihTest extends TestCase
     {
         $t = Tvrtka::create(['naziv' => $naziv, 'oib' => $oib]);
         $t->users()->attach(User::factory()->create(['email' => $email]));
-        TvrtkaPostavke::create(['tvrtka_id' => $t->id, 'eracun_aktivan' => true, 'eracun_demo' => false, 'eracun_middleware_url' => $mw]);
+        TvrtkaPostavke::create(['tvrtka_id' => $t->id, 'eracun_aktivan' => true, 'eracun_demo' => false, 'eracun_middleware_url' => $mw, 'eracun_jks_uuid' => '62c81250-8cfc-4605-9627-e9a52231b869']);
 
         return $t;
     }

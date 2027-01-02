@@ -853,8 +853,9 @@ class EracunService
             throw new \RuntimeException('eRačun servis nije aktiviran u postavkama.');
         }
 
-        if (! $postavke->eracun_middleware_url) {
-            throw new \RuntimeException('eRačun Middleware URL nije konfiguriran u postavkama.');
+        // bez UUID-a bi middleware potpisao zadanim (tuđim) certifikatom
+        if (! $postavke->eracun_jks_uuid) {
+            throw new \RuntimeException('eRačun certifikat još nije registriran: u Postavke → eRačun dodaj certifikat (.p12) i lozinku pa klikni Spremi.');
         }
     }
 

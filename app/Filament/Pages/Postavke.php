@@ -103,8 +103,6 @@ class Postavke extends Page implements HasForms
         $this->eracunForm->fill([
             'eracun_aktivan' => $postavke->eracun_aktivan ?? false,
             'eracun_demo' => $postavke->eracun_demo ?? false,
-            // middleware radi na našem serveru, pa je adresa za sve ista
-            'eracun_middleware_url' => $postavke->eracun_middleware_url ?: 'http://localhost:8888',
             'eracun_jks_uuid' => $postavke->eracun_jks_uuid,
             'eracun_cert_putanja' => $postavke->eracun_cert_putanja,
         ]);
@@ -530,7 +528,7 @@ class Postavke extends Page implements HasForms
         return $form
             ->schema([
                 Section::make('eRačun (FINA Middleware)')
-                    ->description('Elektroničko fakturiranje putem FINA eRačun Middlewarea. Middleware mora biti instaliran i pokrenut na serveru.')
+                    ->description('Slanje i primanje eRačuna preko FINA-e. Dodaj certifikat (.p12) i lozinku pa klikni Spremi; ostalo Plačko namjesti sam.')
                     ->schema([
                         Toggle::make('eracun_aktivan')
                             ->label('Aktiviraj eRačun')
@@ -540,13 +538,6 @@ class Postavke extends Page implements HasForms
                         Toggle::make('eracun_demo')
                             ->label('Demo (prezentacijska) okolina')
                             ->helperText('Koristi FINA prezentacijski server — isključi za produkciju')
-                            ->columnSpanFull(),
-
-                        TextInput::make('eracun_middleware_url')
-                            ->label('Middleware URL')
-                            ->placeholder('http://localhost:8888')
-                            ->helperText('Adresa FINA eRačun Middlewarea na Plačko serveru, ne treba mijenjati.')
-                            ->url()
                             ->columnSpanFull(),
 
                         TextInput::make('eracun_jks_uuid')
@@ -588,7 +579,6 @@ class Postavke extends Page implements HasForms
         $update = [
             'eracun_aktivan' => $data['eracun_aktivan'] ?? false,
             'eracun_demo' => $data['eracun_demo'] ?? false,
-            'eracun_middleware_url' => $data['eracun_middleware_url'] ?? null,
             'eracun_jks_uuid' => $data['eracun_jks_uuid'] ?? null,
         ];
 
@@ -616,7 +606,7 @@ class Postavke extends Page implements HasForms
         }
 
         // Auto-registracija certifikata u middlewareu kad se uploada novi cert
-        $middlewareUrl = $data['eracun_middleware_url'] ?? null;
+        $middlewareUrl = (string) config('services.eracun.middleware_url');
         if (! empty($cert) && ! empty($middlewareUrl)) {
             $postojecePostavke = TvrtkaPostavke::where('tvrtka_id', $tvrtkaId)->first();
             $certLozinka = ! empty($data['eracun_cert_lozinka'])

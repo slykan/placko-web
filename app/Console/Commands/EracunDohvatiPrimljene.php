@@ -24,7 +24,7 @@ class EracunDohvatiPrimljene extends Command
 
     public function handle(): int
     {
-        $sve = TvrtkaPostavke::where('eracun_aktivan', true)->whereNotNull('eracun_middleware_url')->with('tvrtka.users')->get();
+        $sve = TvrtkaPostavke::where('eracun_aktivan', true)->whereNotNull('eracun_jks_uuid')->with('tvrtka.users')->get();
 
         foreach ($sve as $postavke) {
             $tvrtka = $postavke->tvrtka;

@@ -58,6 +58,12 @@ class TvrtkaPostavke extends Model
 
     protected $hidden = ['smtp_pass'];
 
+    /** Isti middleware za sve tvrtke (config/services.php); stupac u bazi samo iznimno nadjačava adresu. */
+    public function getEracunMiddlewareUrlAttribute(?string $vrijednost): string
+    {
+        return $vrijednost ?: (string) config('services.eracun.middleware_url');
+    }
+
     public function tvrtka(): BelongsTo
     {
         return $this->belongsTo(Tvrtka::class);

@@ -78,4 +78,8 @@ return [
         'secret' => env('CF_TURNSTILE_SECRET_KEY'),
     ],
 
+    // FINA eRačun Middleware radi na istom serveru za sve tvrtke
+    'eracun' => [
+        'middleware_url' => env('ERACUN_MIDDLEWARE_URL', 'http://localhost:8888'),
+    ],
 ];
