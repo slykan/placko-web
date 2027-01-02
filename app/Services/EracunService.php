@@ -1074,6 +1074,7 @@ class EracunService
         $extNs   = 'urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2';
         $hrNs    = 'urn:mfin.gov.hr:schema:xsd:HRExtensionAggregateComponents-1';
         $invoNs  = 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2';
+        $razlog  = static::razlogOslobodenja($racun);
 
         // ── Per-line tax accumulation ────────────────────────────────────────
         $pdvGrupe  = [];
@@ -1155,7 +1156,10 @@ class EracunService
             $hrTaxCat = $dom->createElementNS($hrNs, 'hrextac:HRTaxCategory');
             $hrTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:ID', $g['kat']));
             $hrTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:Name', static::hrTaxCategoryName($g['kat'], $g['stopa'])));
-            $hrTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:Percent', (string) (int) $g['stopa']));
+            $hrTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:Percent', number_format($g['stopa'], 2, '.', '')));
+            if (in_array($g['kat'], ['E', 'Z'])) {
+                $hrTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:TaxExemptionReason', $razlog));
+            }
             $hrScheme = $dom->createElementNS($hrNs, 'hrextac:HRTaxScheme');
             $hrScheme->appendChild($dom->createElementNS($cbcNs, 'cbc:ID', 'VAT'));
             $hrTaxCat->appendChild($hrScheme);
@@ -1353,8 +1357,7 @@ class EracunService
             $taxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:ID', $g['kat']));
             $taxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:Percent', number_format($g['stopa'], 2, '.', '')));
             if (in_array($g['kat'], ['E', 'Z'])) {
-                $exemptText = $racun->napomena ?? 'Nije u sustavu PDV-a';
-                $taxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:TaxExemptionReason', $exemptText));
+                $taxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:TaxExemptionReason', $razlog));
             }
             $taxCatScheme = $dom->createElementNS($cacNs, 'cac:TaxScheme');
             $taxCatScheme->appendChild($dom->createElementNS($cbcNs, 'cbc:ID', 'VAT'));
@@ -1420,7 +1423,11 @@ class EracunService
 
             $classifiedTaxCat = $dom->createElementNS($cacNs, 'cac:ClassifiedTaxCategory');
             $classifiedTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:ID', $sd['katPdv']));
+            $classifiedTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:Name', static::hrTaxCategoryName($sd['katPdv'], $sd['pdvStopa'])));
             $classifiedTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:Percent', number_format($sd['pdvStopa'], 2, '.', '')));
+            if (in_array($sd['katPdv'], ['E', 'Z'])) {
+                $classifiedTaxCat->appendChild($dom->createElementNS($cbcNs, 'cbc:TaxExemptionReason', $razlog));
+            }
             $classifiedTaxScheme = $dom->createElementNS($cacNs, 'cac:TaxScheme');
             $classifiedTaxScheme->appendChild($dom->createElementNS($cbcNs, 'cbc:ID', 'VAT'));
             $classifiedTaxCat->appendChild($classifiedTaxScheme);
@@ -1443,6 +1450,16 @@ class EracunService
         return $dom->saveXML();
     }
 
+    /** HR-BT-13: obrt izvan sustava PDV-a uvijek čl. 90. st. 1.; inače napomena računa. */
+    private static function razlogOslobodenja(Racun $racun): string
+    {
+        if (! $racun->tvrtka->u_sustavu_pdv) {
+            return 'Oslobođeno PDV-a temeljem čl. 90. st. 1. Zakona o PDV-u';
+        }
+
+        return trim((string) $racun->napomena) ?: 'Oslobođeno PDV-a';
+    }
+
     private static function hrTaxCategoryName(string $kat, float $stopa): string
     {
         if ($kat === 'S') {
@@ -1455,8 +1472,8 @@ class EracunService
         }
         return match ($kat) {
             'O'     => 'HR:PP',
-            'E'     => 'HR:OSL',
-            'Z'     => 'HR:NUL',
+            'E'     => 'HR:E',
+            'Z'     => 'HR:Z',
             default => 'HR:PDV0',
         };
     }
