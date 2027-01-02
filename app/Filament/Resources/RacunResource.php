@@ -853,6 +853,11 @@ class RacunResource extends Resource
                         ->action(function (Racun $r) {
                             try {
                                 $rez = EracunService::provjeriFiskalizaciju($r, TvrtkaPostavke::where('tvrtka_id', $r->tvrtka_id)->first());
+                                if (isset($rez['poruka'])) {
+                                    Notification::make()->title('Još nema statusa fiskalizacije')->body($rez['poruka'])->warning()->persistent()->send();
+
+                                    return;
+                                }
                                 Notification::make()->title('Status fiskalizacije: '.($rez['status'] ?? 'nepoznat'))
                                     ->body(Str::limit(json_encode($rez['odgovor'], JSON_UNESCAPED_UNICODE), 400))
                                     ->info()->persistent()->send();

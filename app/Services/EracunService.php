@@ -627,7 +627,7 @@ class EracunService
     /**
      * Dohvati status fiskalizacije poslanog eRačuna (getB2BOutgoingInvoiceFiskStatus) i spremi ga na račun.
      *
-     * @return array{status: string|null, odgovor: array}
+     * @return array{status: string|null, odgovor: array, poruka?: string}
      * @throws \RuntimeException
      */
     public static function provjeriFiskalizaciju(Racun $racun, TvrtkaPostavke $postavke): array
@@ -647,12 +647,22 @@ class EracunService
             $racun->update(['eracun_fina_id' => $id]);
         }
 
-        $odgovor = static::middlewarePost($postavke, 'getB2BOutgoingInvoiceFiskStatus', [
-            'okolina'      => $postavke->eracun_demo ? 'prez' : 'prod',
-            'idPoruke'     => (string) Str::uuid(),
-            'idDobavljaca' => '9934:' . $racun->tvrtka->oib,
-            'idDokumenta'  => (int) $racun->eracun_fina_id,
-        ], 'Provjera fiskalizacije');
+        try {
+            $odgovor = static::middlewarePost($postavke, 'getB2BOutgoingInvoiceFiskStatus', [
+                'okolina'      => $postavke->eracun_demo ? 'prez' : 'prod',
+                'idPoruke'     => (string) Str::uuid(),
+                'idDobavljaca' => '9934:' . $racun->tvrtka->oib,
+                'idDokumenta'  => (int) $racun->eracun_fina_id,
+            ], 'Provjera fiskalizacije');
+        } catch (\RuntimeException $e) {
+            // FINA 210 = za dokument još nema zapisa o fiskalizaciji/eIzvještavanju: nije greška, provjeri kasnije
+            if (! str_contains($e->getMessage(), '(FINA 210)')) {
+                throw $e;
+            }
+            $racun->update(['eracun_fisk_provjeren_at' => now()]);
+
+            return ['status' => null, 'odgovor' => [], 'poruka' => 'FINA još nema zapisan status fiskalizacije za ovaj eRačun (kod 210). To nije greška u računu: status se pojavi kad FINA obradi fiskalizaciju, a ona ide uz razmjenu s kupčevim posrednikom. Provjera se ponavlja sama svako jutro.'];
+        }
 
         $status = static::fiskStatusIzOdgovora($odgovor);
         $racun->update([
