@@ -57,6 +57,13 @@ class RacunResource extends Resource
     public static function form(Form $form): Form
     {
         return $form->schema([
+            Section::make('eRačun')
+                ->schema(fn (?Racun $record) => collect($record ? EracunService::pregled($record) : [])
+                    ->map(fn ($v, $k) => \Filament\Forms\Components\Placeholder::make('eracun_'.Str::slug($k, '_'))->label($k)->content($v))
+                    ->values()->all())
+                ->columns(['default' => 2, 'lg' => 3])
+                ->collapsible()
+                ->visible(fn (?Racun $record) => $record?->poslan_eracun_at !== null),
             Section::make()->schema([
                 // Kupac - searchable
                 Select::make('klijent_id')
@@ -509,12 +516,15 @@ class RacunResource extends Resource
                     ->trueColor(fn ($record) => match ($record->eracun_status) { 'REJECTED' => 'danger', 'ACCEPTED', 'FULLY_PAID' => 'success', default => 'info' })
                     ->falseColor('gray')
                     ->tooltip(fn ($record) => $record->poslan_eracun_at
-                        ? 'eRačun poslan: '.$record->poslan_eracun_at->format('d.m.Y. H:i').($record->eracun_poruka_id ? "\nID: ".$record->eracun_poruka_id : '')
-                            .($record->eracun_status ? "\nKod kupca: ".EracunService::statusTekst($record->eracun_status).' ('.$record->eracun_status_at?->format('d.m.Y. H:i').')' : '')
-                            .($record->eracun_status === 'REJECTED' ? ($record->eracun_status_razlog ? "\nRazlog: ".EracunService::razlogOdbijanjaTekst($record->eracun_status_razlog) : '').($record->eracun_status_napomena ? "\nNapomena: ".$record->eracun_status_napomena : '') : '')
-                            .($record->eracun_fisk_status ? "\nFiskalizacija: ".$record->eracun_fisk_status.' ('.$record->eracun_fisk_provjeren_at?->format('d.m.Y. H:i').')' : "\nFiskalizacija: nije provjerena")
-                            .($record->naplata_prijavljena_at ? "\nNaplata prijavljena: ".$record->naplata_prijavljena_at->format('d.m.Y.') : ($record->placen_at ? "\nNaplata NIJE prijavljena" : ''))
+                        ? collect(EracunService::pregled($record))->map(fn ($v, $k) => $k.': '.$v)->implode("\n")
                         : 'eRačun nije poslan')
+                    ->action(Tables\Actions\Action::make('eracun_pregled')
+                        ->modalHeading(fn (Racun $r) => 'eRačun '.$r->broj)
+                        ->modalContent(fn (Racun $r) => view('filament.racun.eracun-pregled', ['redovi' => EracunService::pregled($r)]))
+                        ->modalSubmitAction(false)
+                        ->modalCancelActionLabel('Zatvori')
+                        ->modalWidth('md')
+                        ->disabled(fn (Racun $r) => ! $r->poslan_eracun_at))
                     ->toggleable(),
             ])
             ->defaultSort('id', 'desc')
@@ -865,9 +875,8 @@ class RacunResource extends Resource
 
                                     return;
                                 }
-                                Notification::make()->title('Status fiskalizacije: '.($rez['status'] ?? 'nepoznat'))
-                                    ->body(Str::limit(json_encode($rez['odgovor'], JSON_UNESCAPED_UNICODE), 400))
-                                    ->info()->persistent()->send();
+                                Notification::make()->title('Fiskalizacija: '.($rez['status'] === 'NIJE FISKALIZIRAN' ? 'NIJE fiskaliziran' : ($rez['status'] ?? 'nepoznat status')))
+                                    ->warning()->persistent()->send();
                             } catch (\Throwable $e) {
                                 Notification::make()->title('Provjera fiskalizacije nije uspjela')->body($e->getMessage())->danger()->send();
                             }

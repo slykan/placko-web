@@ -165,6 +165,21 @@ class Fiskalizacija2Test extends TestCase
         $this->assertSame('02.01.2027. 14:20', $rez['vrijeme']);
     }
 
+    public function test_pregled_eracuna_u_popisu_i_na_racunu(): void
+    {
+        $racun = $this->racun();
+        $racun->update(['poslan_eracun_at' => '2027-01-02 12:02:36', 'eracun_fina_id' => 420566372, 'eracun_status' => 'RECEIVED',
+            'eracun_status_at' => '2027-01-02 12:02:37', 'eracun_fisk_status' => 'FISKALIZIRAN', 'eracun_fiskaliziran_at' => '2027-01-02 14:20:29']);
+
+        $p = EracunService::pregled($racun->fresh());
+        $this->assertSame('420566372', $p['FINA broj']);
+        $this->assertSame('Zaprimljen na FINA-i · 02.01.2027. 12:02', $p['Kod kupca']);
+        $this->assertSame('fiskaliziran 02.01.2027. 14:20', $p['Fiskalizacija']);
+
+        Livewire::test(ListRacuni::class)->mountTableAction('eracun_pregled', $racun)->assertSee('fiskaliziran 02.01.2027. 14:20');
+        Livewire::test(\App\Filament\Resources\RacunResource\Pages\EditRacun::class, ['record' => $racun->getRouteKey()])->assertSee('FINA broj')->assertSee('420566372');
+    }
+
     public function test_fina_210_jos_nema_statusa(): void
     {
         $racun = $this->racun();

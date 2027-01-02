@@ -477,6 +477,44 @@ class EracunService
         return $kod ? (static::RAZLOZI_ODBIJANJA[$kod] ?? $kod) : null;
     }
 
+    /**
+     * Kratki pregled poslanog eRačuna za prikaz (modal u popisu, odjeljak u pregledu računa, tooltip).
+     *
+     * @return array<string, string>
+     */
+    public static function pregled(Racun $r): array
+    {
+        if (! $r->poslan_eracun_at) {
+            return ['eRačun' => 'nije poslan'];
+        }
+        $redovi = [
+            'Poslan' => $r->poslan_eracun_at->format('d.m.Y. H:i'),
+            'FINA broj' => (string) ($r->eracun_fina_id ?: '–'),
+            'Kod kupca' => $r->eracun_status
+                ? static::statusTekst($r->eracun_status) . ($r->eracun_status_at ? ' · ' . $r->eracun_status_at->format('d.m.Y. H:i') : '')
+                : 'čeka se status',
+        ];
+        if ($r->eracun_status === 'REJECTED') {
+            if ($r->eracun_status_razlog) {
+                $redovi['Razlog odbijanja'] = static::razlogOdbijanjaTekst($r->eracun_status_razlog);
+            }
+            if ($r->eracun_status_napomena) {
+                $redovi['Napomena kupca'] = $r->eracun_status_napomena;
+            }
+        }
+        $redovi['Fiskalizacija'] = match (true) {
+            $r->eracun_fisk_status === 'FISKALIZIRAN' => 'fiskaliziran' . ($r->eracun_fiskaliziran_at ? ' ' . $r->eracun_fiskaliziran_at->format('d.m.Y. H:i') : ''),
+            $r->eracun_fisk_status === 'NIJE FISKALIZIRAN' => 'NIJE fiskaliziran',
+            $r->eracun_fisk_provjeren_at !== null => 'još nema statusa (provjereno ' . $r->eracun_fisk_provjeren_at->format('d.m.Y. H:i') . ')',
+            default => 'nije provjerena',
+        };
+        $redovi['Naplata'] = $r->naplata_prijavljena_at
+            ? 'prijavljena ' . $r->naplata_prijavljena_at->format('d.m.Y.')
+            : ($r->placen_at ? 'NIJE prijavljena' : 'nije plaćen');
+
+        return $redovi;
+    }
+
     public static function statusTekst(?string $kod): ?string
     {
         return $kod ? (static::STATUSI[$kod] ?? $kod) : null;
@@ -665,13 +703,14 @@ class EracunService
         }
 
         $status = static::fiskStatusIzOdgovora($odgovor);
+        $vrijeme = $odgovor['b2BOutgoingInvoiceFiskStatus']['fiskStatus']['statusTimestamp'] ?? null;
         $racun->update([
             'eracun_fisk_status'       => $status,
+            'eracun_fiskaliziran_at'   => $status === 'FISKALIZIRAN' && $vrijeme ? \Illuminate\Support\Carbon::parse($vrijeme)->setTimezone(config('app.timezone')) : null,
             'eracun_fisk_poruka'       => Str::limit(json_encode($odgovor, JSON_UNESCAPED_UNICODE), 4000),
             'eracun_fisk_provjeren_at' => now(),
         ]);
 
-        $vrijeme = $odgovor['b2BOutgoingInvoiceFiskStatus']['fiskStatus']['statusTimestamp'] ?? null;
 
         return ['status' => $status, 'odgovor' => $odgovor,
             'vrijeme' => $vrijeme ? \Illuminate\Support\Carbon::parse($vrijeme)->setTimezone(config('app.timezone'))->format('d.m.Y. H:i') : null];
