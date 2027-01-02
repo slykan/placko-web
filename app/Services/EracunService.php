@@ -1212,11 +1212,12 @@ class EracunService
         if ($tvrtka->adresa) {
             $supplierAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:StreetName', $tvrtka->adresa));
         }
-        if ($tvrtka->po_broj) {
-            $supplierAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:PostalZone', $tvrtka->po_broj));
-        }
+        // UBL redoslijed: CityName prije PostalZone
         if ($tvrtka->mjesto) {
             $supplierAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:CityName', $tvrtka->mjesto));
+        }
+        if ($tvrtka->po_broj) {
+            $supplierAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:PostalZone', $tvrtka->po_broj));
         }
         $supplierCountry = $dom->createElementNS($cacNs, 'cac:Country');
         $supplierCountry->appendChild($dom->createElementNS($cbcNs, 'cbc:IdentificationCode', 'HR'));
@@ -1281,11 +1282,12 @@ class EracunService
         if ($klijent->adresa) {
             $customerAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:StreetName', $klijent->adresa));
         }
-        if ($klijent->po_broj) {
-            $customerAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:PostalZone', $klijent->po_broj));
-        }
+        // UBL redoslijed: CityName prije PostalZone
         if ($klijent->mjesto) {
             $customerAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:CityName', $klijent->mjesto));
+        }
+        if ($klijent->po_broj) {
+            $customerAddr->appendChild($dom->createElementNS($cbcNs, 'cbc:PostalZone', $klijent->po_broj));
         }
         $customerCountry = $dom->createElementNS($cacNs, 'cac:Country');
         $customerCountry->appendChild($dom->createElementNS($cbcNs, 'cbc:IdentificationCode', 'HR'));
