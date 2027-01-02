@@ -27,3 +27,5 @@ Schedule::command('eracun:fisk-status')->dailyAt('06:30');
 
 // Ulazni eRačuni: svako jutro dohvat s FINA-e (kao gumb "Dohvati s FINA-e"), mail o novima korisnicima tvrtke
 Schedule::command('eracun:dohvati-primljene')->dailyAt('07:00');
+// kupac prihvatio / odbio poslani eRačun (odbijanje → mail + push)
+Schedule::command('eracun:status-poslanih')->everyThirtyMinutes()->between('07:00', '21:00');

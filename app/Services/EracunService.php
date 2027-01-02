@@ -452,6 +452,66 @@ class EracunService
         return $odgovor;
     }
 
+    /** Statusi nakon kojih kupac više ništa ne mijenja (ne treba ih više provjeravati). */
+    public const ZAVRSNI_STATUSI = ['REJECTED', 'FULLY_PAID'];
+
+    public const STATUSI = [
+        'RECEIVED'       => 'Zaprimljen na FINA-i',
+        'DELIVERED'      => 'Dostavljen kupcu',
+        'APPROVED'       => 'Odobren',
+        'ACCEPTED'       => 'Prihvaćen',
+        'REJECTED'       => 'Odbijen',
+        'PARTIALLY_PAID' => 'Djelomično plaćen',
+        'FULLY_PAID'     => 'Plaćen',
+    ];
+
+    public const RAZLOZI_ODBIJANJA = [
+        'VAT_REASON'      => 'Netočan PDV',
+        'QUANTITY_REASON' => 'Netočna količina',
+        'PRICE_REASON'    => 'Netočna cijena',
+        'OTHER_REASON'    => 'Ostalo',
+    ];
+
+    public static function razlogOdbijanjaTekst(?string $kod): ?string
+    {
+        return $kod ? (static::RAZLOZI_ODBIJANJA[$kod] ?? $kod) : null;
+    }
+
+    public static function statusTekst(?string $kod): ?string
+    {
+        return $kod ? (static::STATUSI[$kod] ?? $kod) : null;
+    }
+
+    /**
+     * Zadnji status poslanog eRačuna s FINA-e spremi na račun (kod, razlog, napomena kupca).
+     *
+     * @return string|null novi kod statusa
+     */
+    public static function osvjeziStatusPoslanog(Racun $racun, TvrtkaPostavke $postavke): ?string
+    {
+        $odgovor = static::provjeriStatusPoslanog($racun, $postavke);
+        $statusi = $odgovor['b2BOutgoingInvoiceStatus']['documentStatus'] ?? [];
+        if (isset($statusi['statusCode'])) {
+            $statusi = [$statusi];   // jedan status zna doći kao objekt
+        }
+        if (! $statusi) {
+            return $racun->eracun_status;
+        }
+        usort($statusi, fn ($a, $b) => strcmp((string) ($a['statusTimestamp'] ?? ''), (string) ($b['statusTimestamp'] ?? '')));
+        $zadnji = end($statusi);
+
+        $racun->forceFill([
+            'eracun_status'          => $zadnji['statusCode'] ?? null,
+            'eracun_status_razlog'   => $zadnji['codeReason'] ?? $zadnji['statusReasonCode'] ?? null,
+            'eracun_status_napomena' => $zadnji['note'] ?? null,
+            'eracun_status_at'       => isset($zadnji['statusTimestamp'])
+                ? \Illuminate\Support\Carbon::parse($zadnji['statusTimestamp'])->setTimezone(config('app.timezone'))
+                : now(),
+        ])->save();
+
+        return $racun->eracun_status;
+    }
+
     // ────────────────────────────────────────────────────────────────────────
     // Parsiranje UBL XML-a ulaznog eRačuna
     // ────────────────────────────────────────────────────────────────────────

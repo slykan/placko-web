@@ -504,16 +504,18 @@ class RacunResource extends Resource
                 Tables\Columns\IconColumn::make('poslan_eracun_at')
                     ->label('eRač.')
                     ->boolean()
-                    ->trueIcon('heroicon-o-paper-airplane')
                     ->falseIcon('heroicon-o-minus-circle')
-                    ->trueColor('info')
+                    ->trueIcon(fn ($record) => $record->eracun_status === 'REJECTED' ? 'heroicon-o-x-circle' : 'heroicon-o-paper-airplane')
+                    ->trueColor(fn ($record) => match ($record->eracun_status) { 'REJECTED' => 'danger', 'ACCEPTED', 'FULLY_PAID' => 'success', default => 'info' })
                     ->falseColor('gray')
                     ->tooltip(fn ($record) => $record->poslan_eracun_at
                         ? 'eRačun poslan: '.$record->poslan_eracun_at->format('d.m.Y. H:i').($record->eracun_poruka_id ? "\nID: ".$record->eracun_poruka_id : '')
+                            .($record->eracun_status ? "\nKod kupca: ".EracunService::statusTekst($record->eracun_status).' ('.$record->eracun_status_at?->format('d.m.Y. H:i').')' : '')
+                            .($record->eracun_status === 'REJECTED' ? ($record->eracun_status_razlog ? "\nRazlog: ".EracunService::razlogOdbijanjaTekst($record->eracun_status_razlog) : '').($record->eracun_status_napomena ? "\nNapomena: ".$record->eracun_status_napomena : '') : '')
                             .($record->eracun_fisk_status ? "\nFiskalizacija: ".$record->eracun_fisk_status.' ('.$record->eracun_fisk_provjeren_at?->format('d.m.Y. H:i').')' : "\nFiskalizacija: nije provjerena")
                             .($record->naplata_prijavljena_at ? "\nNaplata prijavljena: ".$record->naplata_prijavljena_at->format('d.m.Y.') : ($record->placen_at ? "\nNaplata NIJE prijavljena" : ''))
                         : 'eRačun nije poslan')
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    ->toggleable(),
             ])
             ->defaultSort('id', 'desc')
             ->filters([
