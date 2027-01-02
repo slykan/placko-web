@@ -103,7 +103,8 @@ class Postavke extends Page implements HasForms
         $this->eracunForm->fill([
             'eracun_aktivan' => $postavke->eracun_aktivan ?? false,
             'eracun_demo' => $postavke->eracun_demo ?? false,
-            'eracun_middleware_url' => $postavke->eracun_middleware_url,
+            // middleware radi na našem serveru, pa je adresa za sve ista
+            'eracun_middleware_url' => $postavke->eracun_middleware_url ?: 'http://localhost:8888',
             'eracun_jks_uuid' => $postavke->eracun_jks_uuid,
             'eracun_cert_putanja' => $postavke->eracun_cert_putanja,
         ]);
@@ -544,14 +545,14 @@ class Postavke extends Page implements HasForms
                         TextInput::make('eracun_middleware_url')
                             ->label('Middleware URL')
                             ->placeholder('http://localhost:8888')
-                            ->helperText('Adresa na kojoj radi FINA eRačun Middleware')
+                            ->helperText('Adresa FINA eRačun Middlewarea na Plačko serveru, ne treba mijenjati.')
                             ->url()
                             ->columnSpanFull(),
 
                         TextInput::make('eracun_jks_uuid')
                             ->label('JKS UUID')
-                            ->placeholder('npr. 62c81250-8cfc-4605-9627-e9a52231b869')
-                            ->helperText('UUID certifikata u middleware keystoreu — dobiva se iz middleware konfiguracije')
+                            ->placeholder('Popunit će se sam nakon spremanja')
+                            ->helperText('Ne upisuj ručno: kad dodaš certifikat (.p12) i lozinku i klikneš Spremi, Plačko ga sam registrira u middlewareu i ovdje upiše UUID.')
                             ->columnSpanFull(),
 
                         FileUpload::make('eracun_cert_putanja')
