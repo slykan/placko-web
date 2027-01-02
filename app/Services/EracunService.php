@@ -671,12 +671,22 @@ class EracunService
             'eracun_fisk_provjeren_at' => now(),
         ]);
 
-        return ['status' => $status, 'odgovor' => $odgovor];
+        $vrijeme = $odgovor['b2BOutgoingInvoiceFiskStatus']['fiskStatus']['statusTimestamp'] ?? null;
+
+        return ['status' => $status, 'odgovor' => $odgovor,
+            'vrijeme' => $vrijeme ? \Illuminate\Support\Carbon::parse($vrijeme)->setTimezone(config('app.timezone'))->format('d.m.Y. H:i') : null];
     }
 
     /** Status fiskalizacije iz odgovora: prvi tekst pod ključem koji sadrži "fisk" i "status", inače "status". */
     public static function fiskStatusIzOdgovora(array $odgovor): ?string
     {
+        // stvarni FINA odgovor: b2BOutgoingInvoiceFiskStatus.fiskStatus.status = true/false (ackStatus je samo potvrda poruke)
+        foreach (['b2BOutgoingInvoiceFiskStatus', 'b2BIncomingInvoiceFiskStatus'] as $kljuc) {
+            if (is_array($odgovor[$kljuc]['fiskStatus'] ?? null) && array_key_exists('status', $odgovor[$kljuc]['fiskStatus'])) {
+                return filter_var($odgovor[$kljuc]['fiskStatus']['status'], FILTER_VALIDATE_BOOLEAN) ? 'FISKALIZIRAN' : 'NIJE FISKALIZIRAN';
+            }
+        }
+
         $nadjeno = null;
         array_walk_recursive($odgovor, function ($v, $k) use (&$nadjeno) {
             if ($nadjeno === null && is_scalar($v) && $v !== '' && preg_match('/fisk.*status|status.*fisk/i', (string) $k)) {

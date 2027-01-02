@@ -858,6 +858,13 @@ class RacunResource extends Resource
 
                                     return;
                                 }
+                                if ($rez['status'] === 'FISKALIZIRAN') {
+                                    Notification::make()->title('eRačun je fiskaliziran')
+                                        ->body('FINA ga je prijavila Poreznoj'.($rez['vrijeme'] ?? null ? ' '.$rez['vrijeme'] : '').'.')
+                                        ->success()->send();
+
+                                    return;
+                                }
                                 Notification::make()->title('Status fiskalizacije: '.($rez['status'] ?? 'nepoznat'))
                                     ->body(Str::limit(json_encode($rez['odgovor'], JSON_UNESCAPED_UNICODE), 400))
                                     ->info()->persistent()->send();

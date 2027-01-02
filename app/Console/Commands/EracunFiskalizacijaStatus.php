@@ -24,6 +24,7 @@ class EracunFiskalizacijaStatus extends Command
         $racuni = Racun::whereIn('tvrtka_id', $postavke->keys())
             ->whereNotNull('poslan_eracun_at')
             ->where('poslan_eracun_at', '>=', now()->subDays((int) $this->option('dana')))
+            ->where(fn ($q) => $q->whereNull('eracun_fisk_status')->orWhere('eracun_fisk_status', '!=', 'FISKALIZIRAN'))
             ->where(fn ($q) => $q->whereNull('eracun_fisk_provjeren_at')->orWhere('eracun_fisk_provjeren_at', '<', now()->subHours(20)))
             ->with('tvrtka')
             ->get();

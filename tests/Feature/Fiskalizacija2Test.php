@@ -153,6 +153,31 @@ class Fiskalizacija2Test extends TestCase
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/getB2BOutgoingInvoiceFiskStatus') && $r['idDokumenta'] === 1532051);
     }
 
+    public function test_stvarni_fina_fisk_odgovor(): void
+    {
+        $racun = $this->racun();
+        $racun->update(['poslan_eracun_at' => now(), 'eracun_fina_id' => 420566372]);
+        Http::fake(['mw.test/*' => Http::response(['messageAck' => ['ackStatus' => 'ACCEPTED', 'ackStatusCode' => 10, 'ackStatusText' => 'Poruka zaprimljena!'],
+            'b2BOutgoingInvoiceFiskStatus' => ['invoiceID' => 420566372, 'fiskStatus' => ['status' => true, 'statusTimestamp' => '2027-01-02T13:20:29.000+00:00'], 'reportPaymentStatus' => null], 'error' => null])]);
+
+        $rez = EracunService::provjeriFiskalizaciju($racun, TvrtkaPostavke::first());
+        $this->assertSame('FISKALIZIRAN', $rez['status']);
+        $this->assertSame('02.01.2027. 14:20', $rez['vrijeme']);
+    }
+
+    public function test_fina_210_jos_nema_statusa(): void
+    {
+        $racun = $this->racun();
+        $racun->update(['poslan_eracun_at' => now(), 'eracun_fina_id' => 420566372]);
+        Http::fake(['mw.test/*' => Http::response(['messageAck' => ['ackStatus' => 'ACCEPTED'], 'b2BOutgoingInvoiceFiskStatus' => null,
+            'error' => ['errorCode' => '210', 'errorMessage' => 'Račun id=420566372 nema status fiskalizacije/eIzvještavanja.']])]);
+
+        $rez = EracunService::provjeriFiskalizaciju($racun, TvrtkaPostavke::first());
+        $this->assertNull($rez['status']);
+        $this->assertArrayHasKey('poruka', $rez);
+        $this->assertNotNull($racun->fresh()->eracun_fisk_provjeren_at);
+    }
+
     public function test_fina_odbijenica_s_http_200_nije_uspjeh(): void
     {
         $primjeri = [
